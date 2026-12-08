@@ -131,16 +131,19 @@ export function formatTeeTime(
 
 /**
  * teeTime → epoch ms. A hard-set wall-clock string (no timezone) is interpreted
- * in the venue timezone, so "has the tee time passed?" resolves to the same
- * instant for every viewer. Legacy absolute values are read directly. Returns
- * null when missing/unparseable.
+ * in the venue timezone (the tournament's `timeZone`, default EVENT_TIME_ZONE),
+ * so "has the tee time passed?" resolves to the same instant for every viewer.
+ * Legacy absolute values are read directly. Returns null when missing/unparseable.
  */
-export function teeTimeToMillis(teeTime: FirestoreTimestampLike | undefined): number | null {
+export function teeTimeToMillis(
+  teeTime: FirestoreTimestampLike | undefined,
+  timeZone: string = EVENT_TIME_ZONE
+): number | null {
   if (typeof teeTime === "string" && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(teeTime)) {
     const m = teeTime.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
     if (!m) return null;
     const naiveUTC = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-    return naiveUTC - tzOffsetMs(EVENT_TIME_ZONE, new Date(naiveUTC));
+    return naiveUTC - tzOffsetMs(timeZone, new Date(naiveUTC));
   }
   const date = toDateOrNull(teeTime);
   return date ? date.getTime() : null;

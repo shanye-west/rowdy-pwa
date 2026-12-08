@@ -50,6 +50,9 @@ export interface TournamentUpdates {
   tiebreakerWinner?: "teamA" | "teamB" | null;
   // Hide the Draft Pool from the UI without deleting the pool data.
   hideDraftPool?: boolean;
+  // IANA venue timezone for tee times (e.g. "America/Los_Angeles"); null reverts
+  // to the default, US Eastern.
+  timeZone?: string | null;
   // Total points contested across the whole tournament; null reverts to auto-sum
   // of created matches.
   totalPointsAvailable?: number | null;

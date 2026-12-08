@@ -28,6 +28,7 @@ import {
 } from "../hooks/useBets";
 import { betsApi } from "../api/bets";
 import { teeTimeToMillis, formatTeeTime, formatRoundType } from "../utils";
+import { EVENT_TIME_ZONE } from "../utils/timeZone";
 import ConfirmDialog from "../components/admin/ConfirmDialog";
 import BetMatchup, { type MatchupSide } from "../components/BetMatchup";
 import SportsbookHowTo from "../components/SportsbookHowTo";
@@ -62,6 +63,8 @@ const isCaptainsBet = (b: BetDoc): boolean =>
 export default function Sportsbook() {
   const { player } = useAuth();
   const { tournament } = useTournamentContext();
+  // Venue zone the wall-clock tee times are in — mirrors the backend bet lock.
+  const venueTimeZone = tournament?.timeZone || EVENT_TIME_ZONE;
   const { showToast } = useToast();
   // Needs per-match data for bet gating (so no denormalized-totals fast path),
   // but locked rounds are static — only unlocked rounds keep a live listener.
@@ -186,9 +189,9 @@ export default function Sportsbook() {
     if (!m) return true; // unknown match -> treat as locked, hide cancel
     if (m.locked === true || m.status?.closed === true) return true;
     if ((m.status?.thru ?? 0) > 0) return true;
-    const teeMs = teeTimeToMillis(m.teeTime);
+    const teeMs = teeTimeToMillis(m.teeTime, venueTimeZone);
     return teeMs !== null && teeMs <= nowMs;
-  }, [nowMs]);
+  }, [nowMs, venueTimeZone]);
   /** A locked-in bet can still be called off until its market starts. */
   const canCancelLocked = (b: BetDoc): boolean => {
     // Captains' markets mirror the server predicate: the book has to be open,
@@ -334,7 +337,7 @@ export default function Sportsbook() {
   const inPlayMatches = useMemo(() => {
     const teeMs = (b: BetDoc): number => {
       const m = b.matchId ? matchesById[b.matchId] : undefined;
-      return teeTimeToMillis(m?.teeTime) ?? Number.MAX_SAFE_INTEGER;
+      return teeTimeToMillis(m?.teeTime, venueTimeZone) ?? Number.MAX_SAFE_INTEGER;
     };
     return activeBets
       .filter(
@@ -343,7 +346,7 @@ export default function Sportsbook() {
           (b.market === "overUnder" && !isPlayerOuMetric(b.metric) && !isCaptainsOuMetric(b.metric))
       )
       .sort((a, z) => teeMs(a) - teeMs(z) || (a.matchId ?? "").localeCompare(z.matchId ?? ""));
-  }, [activeBets, matchesById]);
+  }, [activeBets, matchesById, venueTimeZone]);
   const inPlaySessions = useMemo(() => activeBets.filter((b) => b.market === "round"), [activeBets]);
   const inPlayCup = useMemo(() => activeBets.filter((b) => b.market === "cupFuture"), [activeBets]);
   const inPlayCaptains = useMemo(() => activeBets.filter(isCaptainsBet), [activeBets]);

@@ -11,6 +11,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { requireAdmin, setPlayerIdClaim } from "../helpers/adminAuth.js";
 import { isValidGross } from "../scoring/matchScoring.js";
+import { isValidTimeZone } from "./teeTime.js";
 import {
   describeRoundDeletionBlock,
   isSelfDemotion,
@@ -109,6 +110,7 @@ function sanitizeTeamUpdates(team: Record<string, unknown>, label: string): Reco
  * - updates: {
  *     name?, year?, active?, openPublicEdits?, sportsbookEnabled?, commentsEnabled?, test?,
  *     hideDraftPool?,  // hide the Draft Pool from the UI without deleting the pool
+ *     timeZone?,  // IANA venue zone for tee times (bet locking); null/"" reverts to US Eastern
  *     rulesOfficialUseGrok?,  // true: menu "Rules Official" → in-app Grok chat; false/absent → NotebookLM link
  *     tiebreakerWinner?: "teamA" | "teamB" | null,  // null clears it
  *     totalPointsAvailable?: number | null,  // manual tournament point total; null reverts to auto-sum of created matches
@@ -160,6 +162,17 @@ export const updateTournament = onCall(async (request) => {
           throw new HttpsError("invalid-argument", `updates.${key} must be a boolean`);
         }
         toMerge[key] = value;
+        break;
+      case "timeZone":
+        // Venue timezone the wall-clock tee times are in — decides the instant
+        // betting closes. null/"" reverts to the default (US Eastern).
+        if (value === null || value === "") {
+          toMerge.timeZone = FieldValue.delete();
+        } else if (isValidTimeZone(value)) {
+          toMerge.timeZone = value;
+        } else {
+          throw new HttpsError("invalid-argument", "updates.timeZone must be an IANA timezone, e.g. America/Los_Angeles");
+        }
         break;
       case "tiebreakerWinner":
         // null/"" clears a previously-set tiebreaker; otherwise must name a team.

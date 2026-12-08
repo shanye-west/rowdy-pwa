@@ -55,6 +55,9 @@ export interface TournamentUpdates {
   archived?: boolean;
   hideDraftPool?: boolean;
   rulesOfficialUseGrok?: boolean;
+  // IANA venue timezone for tee times (e.g. "America/Los_Angeles"); null reverts
+  // to the default, US Eastern.
+  timeZone?: string | null;
   // Total points contested across the whole tournament (drives the score-tracker
   // bar + points-to-win). null clears it, reverting to the sum of created matches.
   totalPointsAvailable?: number | null;

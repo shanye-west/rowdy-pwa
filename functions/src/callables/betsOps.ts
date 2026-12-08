@@ -22,7 +22,7 @@ import {
 } from "../scoring/betSettlement.js";
 import { summarizeCaptainsSeason } from "../helpers/captainsMatch.js";
 import { notify } from "../messaging/notify.js";
-import { teeTimeToMillis } from "./teeTime.js";
+import { teeTimeToMillis, resolveTimeZone } from "./teeTime.js";
 import type { BetDoc, BetMarket, BetOverUnderMetric, BetSide } from "../types.js";
 
 function db() {
@@ -115,21 +115,38 @@ function dedupe(ids: string[]): string[] {
   return [...new Set(ids)];
 }
 
+/**
+ * The tournament's venue timezone (tournament.timeZone, default US Eastern).
+ * Briefly memoized per instance — it's one tiny doc read that would otherwise
+ * repeat on every bet call, and a venue's zone essentially never changes.
+ */
+const TZ_CACHE_MS = 60_000;
+const tzCache = new Map<string, { tz: string; at: number }>();
+async function tournamentTimeZone(tournamentId: unknown): Promise<string> {
+  if (typeof tournamentId !== "string" || !tournamentId) return resolveTimeZone(undefined);
+  const hit = tzCache.get(tournamentId);
+  if (hit && Date.now() - hit.at < TZ_CACHE_MS) return hit.tz;
+  const snap = await db().collection("tournaments").doc(tournamentId).get();
+  const tz = resolveTimeZone(snap.get("timeZone"));
+  tzCache.set(tournamentId, { tz, at: Date.now() });
+  return tz;
+}
+
 /** A match has begun once any hole is scored, it has closed, or its tee time passed. */
-function matchStartedPlay(m: FirebaseFirestore.DocumentData): boolean {
+function matchStartedPlay(m: FirebaseFirestore.DocumentData, timeZone: string): boolean {
   const thru = m.status?.thru ?? 0;
   if (typeof thru === "number" && thru > 0) return true;
   if (m.status?.closed === true) return true;
-  // teeTime is a venue-local wall-clock string; teeTimeToMillis interprets it in
-  // the venue timezone so "tee time has passed" is judged correctly.
-  const teeMs = teeTimeToMillis(m.teeTime);
+  // teeTime is a venue-local wall-clock string; it's interpreted in the
+  // tournament's venue timezone so betting closes exactly at the posted time.
+  const teeMs = teeTimeToMillis(m.teeTime, timeZone);
   return teeMs !== null && teeMs <= Date.now();
 }
 
 // matchStartedPlay only reads status + teeTime; project to those so these scans
 // transfer/deserialize a fraction of each match doc (trims payload, not the
 // billed read count — that's bounded by match count, so it doesn't grow).
-const STARTED_FIELDS = ["status", "teeTime"] as const;
+const STARTED_FIELDS = ["status", "teeTime", "tournamentId"] as const;
 
 /** True once a tournament's play has begun — used to lock Cup-futures betting. */
 async function isTournamentStarted(tournamentId: string): Promise<boolean> {
@@ -138,7 +155,8 @@ async function isTournamentStarted(tournamentId: string): Promise<boolean> {
     .where("tournamentId", "==", tournamentId)
     .select(...STARTED_FIELDS)
     .get();
-  return snap.docs.some((d) => matchStartedPlay(d.data()));
+  const tz = await tournamentTimeZone(tournamentId);
+  return snap.docs.some((d) => matchStartedPlay(d.data(), tz));
 }
 
 /** True once any match in a round has begun — used to lock round/session betting. */
@@ -148,7 +166,9 @@ async function isRoundStarted(roundId: string): Promise<boolean> {
     .where("roundId", "==", roundId)
     .select(...STARTED_FIELDS)
     .get();
-  return snap.docs.some((d) => matchStartedPlay(d.data()));
+  if (snap.empty) return false;
+  const tz = await tournamentTimeZone(snap.docs[0].get("tournamentId"));
+  return snap.docs.some((d) => matchStartedPlay(d.data(), tz));
 }
 
 /** True if a single match is no longer bettable (started, locked, or gone). */
@@ -157,7 +177,7 @@ async function isMatchClosed(matchId: string | undefined): Promise<boolean> {
   const snap = await db().collection("matches").doc(matchId).get();
   if (!snap.exists) return true;
   const m = snap.data()!;
-  return matchStartedPlay(m) || m.locked === true;
+  return matchStartedPlay(m, await tournamentTimeZone(m.tournamentId)) || m.locked === true;
 }
 
 /** The captains' match doc for a tournament, or null when it has none. */
@@ -270,7 +290,7 @@ async function createBet(
     if (m.tournamentId && m.tournamentId !== tournamentId) {
       throw new HttpsError("invalid-argument", "Match is not in this tournament");
     }
-    if (matchStartedPlay(m) || m.locked === true) {
+    if (matchStartedPlay(m, await tournamentTimeZone(tournamentId)) || m.locked === true) {
       throw new HttpsError("failed-precondition", "Betting on this match is closed — it has already started");
     }
   } else if (market === "round") {
@@ -338,7 +358,7 @@ async function createBet(
       if (m.tournamentId && m.tournamentId !== tournamentId) {
         throw new HttpsError("invalid-argument", "Match is not in this tournament");
       }
-      if (matchStartedPlay(m) || m.locked === true) {
+      if (matchStartedPlay(m, await tournamentTimeZone(tournamentId)) || m.locked === true) {
         throw new HttpsError("failed-precondition", "Betting on this match is closed — it has already started");
       }
     } else {

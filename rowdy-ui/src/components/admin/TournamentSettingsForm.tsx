@@ -7,6 +7,18 @@ import { inputClass } from "./inputStyles";
 import { cn } from "../../lib/utils";
 import type { PlayerDoc, TierMap, TournamentDoc } from "../../types";
 import type { TournamentUpdates } from "../../api/adminContracts";
+import { EVENT_TIME_ZONE } from "../../utils/timeZone";
+
+const DEFAULT_VENUE_TIME_ZONE = EVENT_TIME_ZONE;
+/** Venue zones offered in settings (IANA ids; Arizona has no DST). */
+const VENUE_TIME_ZONES: { value: string; label: string }[] = [
+  { value: "America/New_York", label: "Eastern (New York, Indiana)" },
+  { value: "America/Chicago", label: "Central (Chicago)" },
+  { value: "America/Denver", label: "Mountain (Denver)" },
+  { value: "America/Phoenix", label: "Arizona (Phoenix, no DST)" },
+  { value: "America/Los_Angeles", label: "Pacific (Los Angeles)" },
+  { value: "Pacific/Honolulu", label: "Hawaii (Honolulu)" },
+];
 
 const TIERS = ["A", "B", "C", "D"] as const;
 type Tier = (typeof TIERS)[number];
@@ -85,6 +97,7 @@ export default function TournamentSettingsForm({
   const [hideDraftPool, setHideDraftPool] = useState(!!tournament.hideDraftPool);
   const [rulesOfficialUseGrok, setRulesOfficialUseGrok] = useState(!!tournament.rulesOfficialUseGrok);
   const [test, setTest] = useState(!!tournament.test);
+  const [timeZone, setTimeZone] = useState(tournament.timeZone || DEFAULT_VENUE_TIME_ZONE);
   const [totalPointsAvailable, setTotalPointsAvailable] = useState(
     tournament.totalPointsAvailable != null ? String(tournament.totalPointsAvailable) : ""
   );
@@ -212,6 +225,7 @@ export default function TournamentSettingsForm({
       hideDraftPool,
       rulesOfficialUseGrok,
       test,
+      timeZone,
       tiebreakerWinner: tiebreakerWinner === "" ? null : tiebreakerWinner,
       totalPointsAvailable: totalPoints,
       planAccessPlayerIds: planAccessIds.length > 0 ? planAccessIds : null,
@@ -428,6 +442,24 @@ export default function TournamentSettingsForm({
               className={inputClass}
             />
           </Field>
+        </FieldGroup>
+
+        <FieldGroup
+          title="Venue time zone"
+          description="Tee times are entered and shown as the course's local clock. This tells the app which zone that clock is in, so betting on a match closes exactly at its posted tee time."
+        >
+          <select
+            value={timeZone}
+            onChange={(e) => setTimeZone(e.target.value)}
+            className={inputClass}
+          >
+            {!VENUE_TIME_ZONES.some((z) => z.value === timeZone) && (
+              <option value={timeZone}>{timeZone}</option>
+            )}
+            {VENUE_TIME_ZONES.map((z) => (
+              <option key={z.value} value={z.value}>{z.label}</option>
+            ))}
+          </select>
         </FieldGroup>
 
         <FieldGroup title="Visibility & features">

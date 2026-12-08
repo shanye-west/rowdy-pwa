@@ -187,6 +187,10 @@ export type TournamentDoc = {
   // though `draftPool` data is still present. Set after the draft is complete
   // so the pool stops surfacing without deleting the underlying data.
   hideDraftPool?: boolean;
+  // IANA timezone of the venue (e.g. "America/Los_Angeles"). Match tee times are
+  // wall-clock strings in this zone; it decides the instant betting closes.
+  // Absent = US Eastern (EVENT_TIME_ZONE).
+  timeZone?: string;
   // Controls where the "Rules Official" menu link goes. When true, it opens the
   // in-app AI Rules Official (the paid Grok chat) — flip this on for live rounds
   // so real API usage is reserved for legitimate in-round questions. When false

@@ -7,9 +7,26 @@ import { Timestamp } from "firebase-admin/firestore";
  * the one place that needs an absolute instant (bet locking), how the naive
  * wall clock is interpreted in the venue's timezone.
  *
- * The current event (French Lick, Indiana) observes US Eastern time.
+ * Each tournament may set `timeZone` (IANA, e.g. "America/Los_Angeles") for its
+ * venue; tournaments without one fall back to US Eastern (French Lick, Indiana).
  */
 export const EVENT_TIME_ZONE = "America/New_York";
+
+/** True when `tz` is an IANA zone this runtime understands. */
+export function isValidTimeZone(tz: unknown): tz is string {
+  if (typeof tz !== "string" || !tz.trim()) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A tournament's venue timezone, falling back to EVENT_TIME_ZONE. */
+export function resolveTimeZone(tz: unknown): string {
+  return isValidTimeZone(tz) ? tz : EVENT_TIME_ZONE;
+}
 
 /** True when a string carries a timezone designator (trailing "Z" or offset). */
 function hasZoneDesignator(value: string): boolean {
@@ -67,9 +84,10 @@ export function normalizeTeeTime(teeTime: unknown): string | Timestamp | null {
  * teeTime (wall-clock string | absolute ISO | Timestamp | serialized) → epoch ms.
  * Naive wall-clock strings are interpreted in the venue timezone; strings with a
  * zone designator are parsed as the absolute instant they encode. Used only to
- * decide whether a match's tee time has passed (bet locking).
+ * decide whether a match's tee time has passed (bet locking). Pass the
+ * tournament's venue zone (see resolveTimeZone).
  */
-export function teeTimeToMillis(tee: unknown): number | null {
+export function teeTimeToMillis(tee: unknown, timeZone: string = EVENT_TIME_ZONE): number | null {
   if (!tee) return null;
   if (tee instanceof Timestamp) return tee.toMillis();
   if (typeof tee === "string") {
@@ -77,7 +95,7 @@ export function teeTimeToMillis(tee: unknown): number | null {
       const ms = Date.parse(tee);
       return Number.isNaN(ms) ? null : ms;
     }
-    return wallClockToMillis(tee);
+    return wallClockToMillis(tee, timeZone);
   }
   if (typeof tee === "object" && tee !== null && "_seconds" in tee) {
     const secs = (tee as { _seconds?: unknown })._seconds;
