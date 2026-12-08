@@ -349,11 +349,20 @@ export function useTournamentData(options: UseTournamentDataOptions = {}): UseTo
       };
 
       if (lockedIds.length > 0) {
-        // Locked rounds = static result sets → one-time cache-first reads.
+        // Locked rounds → one-time cache-first reads, revalidated once from the
+        // server in the background (stale-while-revalidate) so an admin edit
+        // made after a device cached the round (e.g. a tee-time change on a
+        // pre-round lock) still shows up. Chunks cover disjoint roundIds, so the
+        // fresh result simply replaces that chunk's keys.
         Promise.all(
           chunk(lockedIds).map(async ids => {
             const snap = await getDocsCacheFirst(
-              query(collection(db, "matches"), where("roundId", "in", ids))
+              query(collection(db, "matches"), where("roundId", "in", ids)),
+              (fresh) => {
+                if (cancelled) return;
+                Object.assign(staticBucket, bucketSnap(fresh));
+                publish();
+              }
             );
             Object.assign(staticBucket, bucketSnap(snap));
           })

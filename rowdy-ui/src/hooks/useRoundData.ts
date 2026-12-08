@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { collection, doc, query, where, onSnapshot } from "firebase/firestore";
+import { collection, doc, query, where, onSnapshot, type DocumentData, type QuerySnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import type { RoundDoc, TournamentDoc, MatchDoc, PlayerDoc, CourseDoc } from "../types";
 import { ensureTournamentTeamColors } from "../utils/teamColors";
@@ -190,6 +190,7 @@ export function useRoundData(roundId: string | undefined): UseRoundDataResult {
     if (!roundId || !round) return;
 
     let unsub: (() => void) | undefined;
+    let cancelled = false;
 
     // No matches yet (pre-draft): the server-maintained matchIds list says so,
     // and querying anyway costs a read and waits on the server — Firestore
@@ -203,24 +204,32 @@ export function useRoundData(roundId: string | undefined): UseRoundDataResult {
     
     // If round is locked, use one-time batch read (static data)
     if (round.locked) {
+      const applySnap = (snap: QuerySnapshot<DocumentData>) => {
+        if (cancelled) return;
+        const ms = snap.docs
+          .map(d => ({ id: d.id, ...d.data() } as MatchDoc))
+          .sort((a, b) => (a.matchNumber ?? 0) - (b.matchNumber ?? 0) || a.id.localeCompare(b.id));
+        setMatches(ms);
+        setMatchesLoaded(true);
+      };
       const fetchStaticMatches = async () => {
         try {
-          // Locked round = static result set, so read cache-first.
+          // Locked round: paint the cached copy instantly, then revalidate once
+          // from the server (stale-while-revalidate). A locked round isn't
+          // necessarily finished — e.g. a pre-round lock — so an admin edit like
+          // a tee-time change must still reach devices that cached it earlier.
           const snap = await getDocsCacheFirst(
-            query(collection(db, "matches"), where("roundId", "==", roundId))
+            query(collection(db, "matches"), where("roundId", "==", roundId)),
+            applySnap
           );
-          const ms = snap.docs
-            .map(d => ({ id: d.id, ...d.data() } as MatchDoc))
-            .sort((a, b) => (a.matchNumber ?? 0) - (b.matchNumber ?? 0) || a.id.localeCompare(b.id));
-          setMatches(ms);
-          setMatchesLoaded(true);
+          applySnap(snap);
         } catch (err) {
           console.error("Matches fetch error:", err);
-          setMatchesLoaded(true);
+          if (!cancelled) setMatchesLoaded(true);
         }
       };
       fetchStaticMatches();
-      return;
+      return () => { cancelled = true; };
     }
     
     // Real-time subscription for active/unlocked rounds
