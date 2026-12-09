@@ -1,3 +1,5 @@
+import { isNative } from "../native/platform";
+import { unregisterThisDevice } from "../native/nativePush";
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import { 
   auth,
@@ -184,6 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Logout
   const logout = useCallback(async () => {
     try {
+      // Native app: stop pushes to this phone while the session still exists.
+      if (isNative()) await unregisterThisDevice();
       await signOut(auth);
       setUser(null);
       setPlayer(null);

@@ -3,7 +3,7 @@ import WatchConnectivity
 
 final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     @Published var snapshot: WatchSnapshot?
-    @Published var message = "Open Rowdy Test on your iPhone to update."
+    @Published var message = "Open Rowdy Cup on your iPhone to update."
     private let key = "rowdy.watch.v1"
     override init() {
         super.init()
@@ -24,17 +24,17 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                       let snapshot = try? JSONDecoder().decode(WatchSnapshot.self, from: data) {
                 self.snapshot = snapshot
                 UserDefaults.standard.set(data, forKey: self.key)
-                self.message = "Last saved on iPhone. Open Rowdy Test there for fresh scores."
+                self.message = "Last saved on iPhone. Open Rowdy Cup there for fresh scores."
             }
         }
     }
     func refresh() {
         guard WCSession.default.activationState == .activated, WCSession.default.isReachable else {
-            message = snapshot == nil ? "Open Rowdy Test on your iPhone to send standings." : "iPhone unavailable. Showing last saved data."; return
+            message = snapshot == nil ? "Open Rowdy Cup on your iPhone to send standings." : "iPhone unavailable. Showing last saved data."; return
         }
         message = "Requesting saved standings…"
         WCSession.default.sendMessage(["refresh": true], replyHandler: { self.receive($0) }, errorHandler: { _ in
-            DispatchQueue.main.async { self.message = "Could not reach iPhone. Try opening Rowdy Test." }
+            DispatchQueue.main.async { self.message = "Could not reach iPhone. Try opening Rowdy Cup." }
         })
     }
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -78,7 +78,7 @@ struct RowdyWatchApp: App {
                         Text(model.message).font(.caption2)
                         Button("Refresh from iPhone") { model.refresh() }
                     }
-                }.navigationTitle("Rowdy Test")
+                }.navigationTitle("Rowdy Cup")
             }.onChange(of: scenePhase) { _, phase in if phase == .active { model.refresh() } }
         }
     }

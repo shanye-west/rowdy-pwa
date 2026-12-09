@@ -19,6 +19,7 @@ import type { Change, FirestoreEvent } from "firebase-functions/v2/firestore";
 import type { DocumentSnapshot } from "firebase-admin/firestore";
 import { notify, type NotifyPayload } from "./notify.js";
 import { loadTournamentMeta } from "../helpers/roster.js";
+import { pushLiveActivities } from "./nativePush.js";
 
 function db() {
   return getFirestore();
@@ -147,6 +148,34 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
     payloads.push({ category: "tournament", title: "Round complete", body, link: `/round/${roundId}` });
     nextState.roundsFinal = { ...roundsFinal, [roundId]: true };
   }
+
+  // Lock Screen / Dynamic Island standings on the native iOS app.
+  const roundPt = after.pointTotals ?? {};
+  const roundStarted =
+    (roundPt.teamAConfirmed ?? 0) + (roundPt.teamBConfirmed ?? 0) + (roundPt.teamAPending ?? 0) + (roundPt.teamBPending ?? 0) > 0;
+  const roundComplete = roundsFinal[roundId] === true || nextState.roundsFinal !== undefined;
+  const roundName = typeof after.day === "number" ? `Round ${after.day}` : "Round";
+  const leadAlert = payloads.find((p) => p.title === "Lead change" || p.title === "🏆 Champions");
+  await pushLiveActivities({
+    tournamentId,
+    roundId,
+    roundStarted,
+    roundComplete,
+    championDecided: !!champion,
+    alert: leadAlert ? { title: leadAlert.title, body: leadAlert.body } : undefined,
+    snapshot: {
+      tournamentId,
+      tournamentName: meta.tournamentName ?? "Rowdy Cup",
+      teamA: teamAName,
+      teamB: teamBName,
+      pointsA: confirmedA,
+      pointsB: confirmedB,
+      liveA,
+      liveB,
+      status: champion ? "Final" : `${roundName} · ${roundComplete ? "Final" : "Live"}`,
+      updatedAt: Date.now(),
+    },
+  });
 
   if (payloads.length === 0) return;
 

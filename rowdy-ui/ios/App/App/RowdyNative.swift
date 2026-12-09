@@ -8,7 +8,10 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "RowdyNativePlugin"
     public let jsName = "RowdyNative"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "takeOpenStandings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getPush", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestPush", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setLiveActivities", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takePendingLink", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setContext", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
@@ -18,17 +21,46 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openExternal", returnType: CAPPluginReturnPromise)
     ]
-    private var navigationObserver: NSObjectProtocol?
     public override func load() {
-        navigationObserver = NotificationCenter.default.addObserver(forName: Notification.Name("RowdyOpenStandings"), object: nil, queue: .main) { [weak self] _ in
-            self?.notifyListeners("openStandings", data: [:], retainUntilConsumed: true)
+        RowdyPush.shared.onOpenLink = { [weak self] link in
+            self?.notifyListeners("openLink", data: ["link": link], retainUntilConsumed: true)
         }
     }
-    deinit { if let observer = navigationObserver { NotificationCenter.default.removeObserver(observer) } }
-    @objc func takeOpenStandings(_ call: CAPPluginCall) {
-        let open = UserDefaults.standard.bool(forKey: "rowdy.openStandings")
-        UserDefaults.standard.removeObject(forKey: "rowdy.openStandings")
-        call.resolve(["open": open])
+    @objc func getPush(_ call: CAPPluginCall) {
+        let push = RowdyPush.shared
+        Task {
+            let permission = await push.permissionStatus()
+            var result: JSObject = [
+                "deviceId": push.deviceId,
+                "deviceSecret": push.deviceSecret,
+                "env": push.env,
+                "permission": permission,
+                "liveActivitiesEnabled": push.liveActivitiesEnabled,
+                "liveActivitiesAllowed": ActivityAuthorizationInfo().areActivitiesEnabled,
+                "appVersion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
+            ]
+            result["apnsToken"] = push.apnsToken ?? NSNull()
+            result["pushToStartToken"] = push.pushToStartToken ?? NSNull()
+            call.resolve(result)
+        }
+    }
+    @objc func requestPush(_ call: CAPPluginCall) {
+        Task {
+            let granted = await RowdyPush.shared.requestPermission()
+            // The APNs token arrives asynchronously; give it a moment.
+            for _ in 0..<20 where granted && RowdyPush.shared.apnsToken == nil {
+                try? await Task.sleep(nanoseconds: 150_000_000)
+            }
+            call.resolve(["granted": granted])
+        }
+    }
+    @objc func setLiveActivities(_ call: CAPPluginCall) {
+        RowdyPush.shared.liveActivitiesEnabled = call.getBool("enabled") ?? true
+        call.resolve()
+    }
+    @objc func takePendingLink(_ call: CAPPluginCall) {
+        if let link = RowdyPush.shared.takePendingLink() { call.resolve(["link": link]) }
+        else { call.resolve(["link": NSNull()]) }
     }
     @objc func setContext(_ call: CAPPluginCall) {
         guard let context = call.getString("context") else { call.reject("Missing context"); return }
@@ -50,10 +82,10 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
         Task { @MainActor in
             guard UserDefaults.standard.string(forKey: "rowdy.context") == context else { call.reject("Tournament or account changed"); return }
             RowdyStore.snapshot = snapshot
-            for activity in Activity<RowdyAttributes>.activities {
-                if activity.attributes.tournamentId == snapshot.tournamentId {
-                    await activity.update(ActivityContent(state: RowdyAttributes.ContentState(snapshot: snapshot), staleDate: snapshot.date.addingTimeInterval(300)))
-                } else { await activity.end(nil, dismissalPolicy: .immediate) }
+            // Running activities are kept current by server pushes; only end
+            // ones that belong to a different tournament.
+            for activity in Activity<RowdyAttributes>.activities where activity.attributes.tournamentId != snapshot.tournamentId {
+                await activity.end(nil, dismissalPolicy: .immediate)
             }
             call.resolve()
         }
@@ -107,10 +139,11 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func start(_ call: CAPPluginCall) {
         Task { @MainActor in
             guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.reject("Live Activities are disabled in iPhone settings."); return }
-            guard let snapshot = RowdyStore.snapshot else { call.reject("Open Rowdy standings online first."); return }
+            guard let snapshot = RowdyStore.snapshot else { call.reject("Open the standings while online first."); return }
             await RowdyStore.end()
             do {
-                _ = try Activity.request(attributes: RowdyAttributes(tournamentId: snapshot.tournamentId), content: ActivityContent(state: RowdyAttributes.ContentState(snapshot: snapshot), staleDate: snapshot.date.addingTimeInterval(300)), pushType: nil)
+                let activity = try Activity.request(attributes: RowdyAttributes(tournamentId: snapshot.tournamentId), content: ActivityContent(state: RowdyAttributes.ContentState(snapshot: snapshot), staleDate: Date().addingTimeInterval(2 * 60 * 60)), pushType: .token)
+                RowdyPush.shared.observe(activity)
                 call.resolve()
             } catch { call.reject(error.localizedDescription) }
         }

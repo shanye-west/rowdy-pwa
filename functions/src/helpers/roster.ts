@@ -49,6 +49,8 @@ export async function tournamentPlayerIds(tournamentId: string): Promise<string[
 /** Tournament fields the notification triggers need, resolved in one read. */
 export interface TournamentMeta {
   exists: boolean;
+  /** Display name, e.g. "2026 Christmas Classic"; undefined when unset. */
+  tournamentName?: string;
   /** Whole-roster recipient set for tournament-wide ("all matches") notifications. */
   playerIds: string[];
   teamAName: string;
@@ -73,6 +75,7 @@ export async function loadTournamentMeta(tournamentId: string): Promise<Tourname
   const tb = t?.tiebreakerWinner;
   return {
     exists: !!t,
+    tournamentName: typeof t?.name === "string" && t.name.trim() ? t.name : undefined,
     playerIds: rosterPlayerIds(t),
     teamAName: teamName(t?.teamA, "Team A"),
     teamBName: teamName(t?.teamB, "Team B"),

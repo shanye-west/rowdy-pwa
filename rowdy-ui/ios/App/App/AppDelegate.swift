@@ -1,4 +1,3 @@
-import AppIntents
 import UIKit
 import Capacitor
 
@@ -8,9 +7,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        RowdyShortcuts.updateAppShortcutParameters()
         WatchBridge.shared.activate()
+        RowdyPush.shared.activate()
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        RowdyPush.shared.didRegister(deviceToken: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NSLog("APNs registration failed: %@", error.localizedDescription)
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

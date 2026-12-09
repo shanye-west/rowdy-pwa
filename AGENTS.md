@@ -21,7 +21,7 @@ A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournam
 
 ## Monorepo layout
 
-- **`rowdy-ui/`** — React 19 + Vite 7 + TypeScript 5.9 + Tailwind 4 frontend (the PWA).
+- **`rowdy-ui/`** — React 19 + Vite 7 + TypeScript 5.9 + Tailwind 4 frontend (the PWA). The same code also ships as the **native iPhone app** (Capacitor 8 shell in `rowdy-ui/ios/`, `src/native/`; push, Live Activity, Watch). See `docs/IOS-APP.md`.
 - **`functions/`** — Firebase Cloud Functions Gen-2 (TypeScript, Node 22). Firestore triggers + HTTPS callables for scoring, stats, betting, chat, notifications, drafts, and admin ops.
 - **`scripts/`** — Break-glass admin Node/TS scripts (seeding, exports, auth linking). Bypass callable auth/rate-limits and write straight to Firestore with a service account. See `scripts/README.md`.
 - **Root** — Firebase config: `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `.firebaserc`.
@@ -80,6 +80,7 @@ Most collections are **public-read**, but the group's private data is **signed-i
 | `pairingPlans/{roundId}__{playerId}` | One PERSON's private pre-draft mock board (both teams' pairs + matchups) — owner-only |
 | `notifications`, `pushTokens` | In-app notification feed + FCM web-push tokens |
 | `matchNotifyState`, `tournamentNotifyState` | Idempotency guards for push notifications |
+| `nativeDevices/{deviceId}`, `liveActivities/{activityId}`, `nativePushOutbox/{id}` | Native iPhone app: APNs tokens per phone, running Live Activities, alert queue. **No rule → server-only** (see `docs/IOS-APP.md`) |
 | `rounds/{id}/skinsResults/computed` | Computed skins pots/winners (subcollection) |
 | `sideEvents/{id}` | An optional, for-fun game (the 3-man scramble): `name`, `courseId`, `nine` (`front`/`back`), `payouts[]`, `locked`, `hidden`. **Awards no Cup points and records no stats** |
 | `sideEventTeams/{id}` | One free-form team in a side event: `sideEventId`, `teamNumber`, `playerIds[]` (any mix of rosters), `authorizedUids[]`, `locked`, `holes.{N}.gross` |
@@ -133,7 +134,7 @@ Where it lives: `functions/src/callables/captainsMatchOps.ts` + `functions/src/h
 - **Seed triggers** (`onCreate`): `seedMatchBoilerplate`, `seedRoundDefaults`, `seedTournamentDefaults`, `seedCourseDefaults`; `linkRoundToTournament` (`onWrite`).
 - **Scoring/stats triggers** (`onWrite`): `computeMatchOnWrite`, `updateMatchFacts`, `aggregatePlayerStats`, `computeRoundTotals`, `computeRoundSkins`.
 - **Betting settlement triggers**: `settleMatchBets` (+ `scoring/betSettlement.ts` for match/over-under/round bets).
-- **Notification triggers**: `notifyMatchEvents`, `notifyTournamentEvents` (`messaging/`).
+- **Notification triggers**: `notifyMatchEvents`, `notifyTournamentEvents` (`messaging/`; the latter also drives the iPhone Live Activities and binds the `APNS_AUTH_KEY` secret), `deliverNativePush` (sends queued APNs alerts).
 - **Callables** (`callables/`, each verifies `isAdmin` server-side where required):
   - `adminOps.ts` — tournament/round/player CRUD, locks, `setPlayerAdmin`, `adminOverrideHoleScore`, `linkAuthToPlayer`.
   - `matchOps.ts` — `editMatch`, `deleteMatch`, `setMatchLock`, `seedMatch`.
@@ -142,6 +143,7 @@ Where it lives: `functions/src/callables/captainsMatchOps.ts` + `functions/src/h
   - `draftOps.ts` — `createPairingDraft`, `startPairingDraft`, `submitDraftPick`, `undoDraftPick`, `resetPairingDraft`, `finalizePairingDraft`, `setPairingDraftVisibility`. `createPairingDraft` without `firstPickTeam` opens the round in `staging` (availability locked in, no coin flip yet, captains can plan); `startPairingDraft` records the flip and begins picking. `setPairingDraftVisibility` flips a round's board between `live` (whole field watches) and `private` (captains/admins only) at any point, including after finalizing — that's the reveal.
   - `pairingPlanOps.ts` — `savePairingPlan`, gated by `requirePlanner`: any admin, any captain/co-captain, **or any player listed in `tournament.planAccessPlayerIds`** (the hand-picked list of extra planners, managed from the admin tournament-settings form). Saves the caller's OWN board only: the doc id is keyed by the player id derived from auth, and `authorizedUids` holds just that person's uid, so no one reads anyone else's plan — admins included.
   - `pushOps.ts` — `registerPushToken`, `setNotificationPrefs`.
+  - `nativeDeviceOps.ts` — `registerNativeDevice`, `unregisterNativeDevice`, `reportNativeTokens` (the last is unauthenticated, authorized by a hashed per-device secret, so the iPhone can report tokens while backgrounded).
   - `statsOps.ts` — `computeRoundRecap`, `recalculateAllStats`, `recalculateMatchStrokes`.
   - `sideEventOps.ts` — `createSideEvent`, `updateSideEvent`, `deleteSideEvent`, `saveSideEventTeam`, `deleteSideEventTeam` (see "Side events"). `updateSideEvent` fans `locked` out to the team docs (the rule checks the team's own copy, so no cross-doc `get()` per score save) and keeps `tournament.sideEvents[]` in sync. `saveSideEventTeam` also takes an optional `holes` map — the admin score-override path.
   - `captainsMatchOps.ts` — `saveCaptainsMatch` (create/update; creating sets `tournament.hasCaptainsMatch`, and the players lock once any card exists), `saveCaptainsMatchRound` (validated whole-card upsert into `rounds.{n}`), `deleteCaptainsMatchRound`, `deleteCaptainsMatch` (see "Captains' match").

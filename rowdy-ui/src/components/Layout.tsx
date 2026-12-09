@@ -586,7 +586,6 @@ export function LayoutShell({ children }: LayoutShellProps) {
         )}
 
         <main className={`app-container${hideBottomNav ? "" : " has-bottom-nav"}`}>
-          {isNative() && <ViewTransitionLink to="/native-preview" className="block text-center text-sm py-2">Native Preview</ViewTransitionLink>}
           {/* Routes are React.lazy. On a hard reload onto a lazy route there's no
               prior UI, so without a boundary the user sees a blank screen while
               the chunk downloads — this shows the spinner instead. On client

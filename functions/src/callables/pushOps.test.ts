@@ -44,7 +44,7 @@ it("ignores supplied recipients and sends only to the authenticated admin after 
   await vi.advanceTimersByTimeAsync(9_999);
   expect(mocks.send).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
-  await expect(result).resolves.toEqual({ accepted: 1, failed: 0, errors: [], pruned: 0 });
+  await expect(result).resolves.toEqual({ accepted: 1, failed: 0, errors: [], pruned: 0, nativeQueued: 0 });
   expect(mocks.batchCommit).not.toHaveBeenCalled();
   expect(mocks.where).toHaveBeenCalledWith("playerId", "==", "admin-self");
   expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ tokens: ["own-token"] }));
@@ -62,7 +62,7 @@ it("reports FCM failures without claiming delivery", async () => {
   mocks.send.mockResolvedValue({ successCount: 0, responses: [{ success: false, error: { code: "messaging/registration-token-not-registered" } }] });
   const result = sendTestPush.run(request);
   await vi.advanceTimersByTimeAsync(10_000);
-  await expect(result).resolves.toEqual({ accepted: 0, failed: 1, errors: ["messaging/registration-token-not-registered"], pruned: 1 });
+  await expect(result).resolves.toEqual({ accepted: 0, failed: 1, errors: ["messaging/registration-token-not-registered"], pruned: 1, nativeQueued: 0 });
   expect(mocks.batchDelete).toHaveBeenCalledWith(expect.objectContaining({ id: "own-token" }));
   expect(mocks.batchCommit).toHaveBeenCalledTimes(1);
 });

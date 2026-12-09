@@ -40,6 +40,8 @@ import {
 import { settleMatchBet, settleOverUnderBet, settleRoundBet } from "./scoring/betSettlement.js";
 import { handleMatchNotify } from "./messaging/matchNotify.js";
 import { handleTournamentNotify } from "./messaging/tournamentNotify.js";
+import { handleNativePushOutbox } from "./messaging/nativePush.js";
+import { APNS_AUTH_KEY } from "./messaging/apns.js";
 
 initializeApp();
 const db = getFirestore();
@@ -1743,8 +1745,16 @@ export const notifyMatchEvents = onDocumentWritten(
 );
 
 export const notifyTournamentEvents = onDocumentWritten(
-  "rounds/{roundId}",
+  // The APNs key is bound here because this trigger also drives the native
+  // app's Live Activities (messaging/nativePush.ts).
+  { document: "rounds/{roundId}", secrets: [APNS_AUTH_KEY] },
   withTriggerLogging("notifyTournamentEvents", handleTournamentNotify)
+);
+
+// Native iOS alert pushes queued by notify() (see messaging/nativePush.ts).
+export const deliverNativePush = onDocumentCreated(
+  { document: "nativePushOutbox/{id}", secrets: [APNS_AUTH_KEY] },
+  withTriggerLogging("deliverNativePush", handleNativePushOutbox)
 );
 
 // ============================================================================
@@ -2291,6 +2301,9 @@ export { postComment, deleteComment, toggleReaction } from "./callables/commentO
 // ============================================================================
 
 export { registerPushToken, unregisterPushToken, setNotificationPrefs, sendTestPush } from "./callables/pushOps.js";
+// Native iOS app device registry (APNs tokens + Live Activities).
+// See callables/nativeDeviceOps.ts.
+export { registerNativeDevice, unregisterNativeDevice, reportNativeTokens } from "./callables/nativeDeviceOps.js";
 
 // ============================================================================
 // RULES OFFICIAL (AI, streaming)

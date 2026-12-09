@@ -22,6 +22,8 @@ import {
 } from "firebase/messaging";
 import { httpsCallable } from "firebase/functions";
 import { app, functions } from "./firebase";
+import { RowdyNative } from "./native/standings";
+import { disableNativePush, enableNativePush, isNativePushOn, syncNativeDevice } from "./native/nativePush";
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 const LOCAL_TOKEN_KEY = "rowdy:push-token";
@@ -91,7 +93,7 @@ export function iosBrowser(): IosBrowser {
  * "ios-needs-install" so the UI can guide the user instead of failing silently.
  */
 export function pushSupport(): PushSupport {
-  if (isNative()) return "unsupported";
+  if (isNative()) return "ok";
   if (typeof window === "undefined") return "unsupported";
   const ios = isIOS();
   if (ios && !isStandalone()) return "ios-needs-install";
@@ -103,6 +105,7 @@ export function pushSupport(): PushSupport {
 
 /** Best-effort read of whether push is currently on for this device. */
 export function isPushEnabledLocally(): boolean {
+  if (isNative()) return isNativePushOn();
   if (typeof window === "undefined" || !("Notification" in window)) return false;
   return Notification.permission === "granted" && !!localStorage.getItem(LOCAL_TOKEN_KEY);
 }
@@ -111,6 +114,10 @@ export type EnableResult = { ok: true; confirmed: boolean } | { ok: false; reaso
 
 /** Request permission, mint an FCM token, and register it server-side. */
 export async function enablePush(): Promise<EnableResult> {
+  if (isNative()) {
+    const outcome = await enableNativePush();
+    return outcome === "ok" ? { ok: true, confirmed: false } : { ok: false, reason: "denied" };
+  }
   const support = pushSupport();
   if (support !== "ok") return { ok: false, reason: support };
   if (!VAPID_KEY) return { ok: false, reason: "missing-vapid" };
@@ -189,7 +196,7 @@ function describeError(err: unknown): string {
  * short human-readable outcome; `force` bypasses the 10-minute throttle.
  */
 export function refreshPushRegistration(opts: { force?: boolean } = {}): Promise<string> {
-  if (isNative()) return Promise.resolve("Native push unavailable in this prototype");
+  if (isNative()) return syncNativeDevice(opts).catch((err) => `failed (${describeError(err)})`);
   if (refreshInFlight) return refreshInFlight;
   if (!VAPID_KEY || pushSupport() !== "ok" || !isPushEnabledLocally()) {
     return Promise.resolve("skipped (push not enabled on this device)");
@@ -273,7 +280,7 @@ export function refreshPushRegistration(opts: { force?: boolean } = {}): Promise
 
 /** Ask the active service worker which push-handler version it is running. */
 function pingServiceWorker(): Promise<string> {
-  if (isNative()) return Promise.resolve("Native push unavailable in this prototype");
+  if (isNative()) return Promise.resolve("n/a (native app)");
   return new Promise((resolve) => {
     const controller = navigator.serviceWorker?.controller;
     if (!controller) return resolve("no controller");
@@ -295,6 +302,18 @@ function pingServiceWorker(): Promise<string> {
 export async function getPushDiagnostics(): Promise<string[]> {
   const tail = (v: string | null | undefined) => (v ? `…${v.slice(-6)}` : "none");
   const lines: string[] = [`build ${__BUILD_TIME__}`];
+  if (isNative()) {
+    try {
+      const state = await RowdyNative.getPush();
+      lines.push(`native app (${state.env}), permission ${state.permission}`);
+      lines.push(`APNs token ${tail(state.apnsToken)}, push-to-start ${tail(state.pushToStartToken)}`);
+      lines.push(`live activities ${state.liveActivitiesEnabled ? "on" : "off"}${state.liveActivitiesAllowed ? "" : " (blocked in iOS Settings)"}`);
+      lines.push(`device sync: ${await syncNativeDevice({ force: true })}`);
+    } catch (err) {
+      lines.push(`diagnostics error: ${describeError(err)}`);
+    }
+    return lines;
+  }
   try {
     lines.push(`standalone ${isStandalone() ? "yes" : "no"}, support ${pushSupport()}`);
     lines.push(`permission ${"Notification" in window ? Notification.permission : "n/a"}`);
@@ -312,6 +331,7 @@ export async function getPushDiagnostics(): Promise<string[]> {
 
 /** Delete the device token locally and server-side. */
 export async function disablePush(): Promise<void> {
+  if (isNative()) return disableNativePush();
   const token = localStorage.getItem(LOCAL_TOKEN_KEY);
   try {
     const messaging = await messagingIfSupported();

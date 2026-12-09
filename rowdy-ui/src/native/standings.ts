@@ -3,10 +3,19 @@ export interface StandingsSnapshot {
   tournamentId: string; tournamentName: string;
   teamA: string; teamB: string; pointsA: number; pointsB: number; updatedAt: number;
 }
+export interface NativePushState {
+  deviceId: string; deviceSecret: string; env: 'sandbox' | 'production';
+  permission: 'granted' | 'denied' | 'prompt';
+  apnsToken: string | null; pushToStartToken: string | null;
+  liveActivitiesEnabled: boolean; liveActivitiesAllowed: boolean; appVersion: string;
+}
 export interface NativeState { snapshot: StandingsSnapshot | null; active: boolean; watch?: { paired: boolean; installed: boolean; reachable: boolean } }
 export const RowdyNative = registerPlugin<{
-  addListener(event: "openStandings", listener: () => void): Promise<PluginListenerHandle>;
-  takeOpenStandings(): Promise<{ open: boolean }>;
+  addListener(event: "openLink", listener: (data: { link: string }) => void): Promise<PluginListenerHandle>;
+  takePendingLink(): Promise<{ link: string | null }>;
+  getPush(): Promise<NativePushState>;
+  requestPush(): Promise<{ granted: boolean }>;
+  setLiveActivities(options: { enabled: boolean }): Promise<void>;
   setContext(options: { context: string }): Promise<void>;
   save(options: { context: string; snapshot: StandingsSnapshot }): Promise<void>;
   haptic(options: { kind: 'selection' | 'success' | 'queued' | 'error' }): Promise<void>;

@@ -1,4 +1,6 @@
 import { isNative } from "../native/platform";
+import { RowdyNative } from "../native/standings";
+import { setLiveActivitiesEnabled } from "../native/nativePush";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
@@ -53,6 +55,51 @@ const setNotificationPrefs = httpsCallable<{ prefs: NotificationPrefs }, { succe
 const sendTestPush = httpsCallable<void, { accepted: number; failed: number; errors: string[]; pruned?: number }>(
   functions, "sendTestPush"
 );
+
+/** iPhone app only: auto-start Lock Screen standings when a round begins. */
+function LiveActivityCard() {
+  const { showToast } = useToast();
+  const [state, setState] = useState<{ enabled: boolean; allowed: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    RowdyNative.getPush()
+      .then((s) => setState({ enabled: s.liveActivitiesEnabled, allowed: s.liveActivitiesAllowed }))
+      .catch(() => setState(null));
+  }, []);
+  if (!state) return null;
+  const toggle = async () => {
+    if (busy) return;
+    const next = !state.enabled;
+    setBusy(true);
+    setState({ ...state, enabled: next });
+    try {
+      await setLiveActivitiesEnabled(next);
+    } catch {
+      setState({ ...state, enabled: !next });
+      showToast({ message: "Couldn't save that. Try again.", variant: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="flex items-center justify-between gap-4 p-4">
+      <div className="min-w-0 text-sm">
+        <div className="font-semibold text-foreground">Live standings on Lock Screen</div>
+        <p className="mt-0.5 text-muted-foreground">
+          {state.allowed
+            ? "When a round starts, the Cup score appears on your Lock Screen and Dynamic Island and updates live. It ends when the round goes final."
+            : "Live Activities are turned off for Rowdy Cup in iPhone Settings → Rowdy Cup."}
+        </p>
+      </div>
+      <Switch
+        checked={state.enabled && state.allowed}
+        onCheckedChange={() => void toggle()}
+        disabled={busy || !state.allowed}
+        aria-label="Live standings on Lock Screen"
+      />
+    </Card>
+  );
+}
 
 export default function NotificationSettings() {
   const { player } = useAuth();
@@ -168,7 +215,7 @@ export default function NotificationSettings() {
                 </div>
                 <p className="mt-0.5 text-muted-foreground">
                   {pushUnsupported
-                    ? (isNative() ? "System push notifications are unavailable in this free native prototype. Your category choices still apply to the in-app feed and other devices." : "This device can't receive push notifications, but your choices below apply on devices that can.")
+                    ? "This device can't receive push notifications, but your choices below apply on devices that can."
                     : pushOn
                       ? "This device will receive the alerts you choose below."
                       : "Turn on to receive pushes on this device — your choices below still apply."}
@@ -183,7 +230,9 @@ export default function NotificationSettings() {
             />
           </Card>
 
-          {!isNative() && player.isAdmin && (
+          {isNative() && <LiveActivityCard />}
+
+          {player.isAdmin && (
             <Card className="space-y-3 p-4">
               <div className="text-sm font-semibold">Test push notifications · Admin only</div>
               <p className="text-sm text-muted-foreground">

@@ -18,6 +18,7 @@
 import { getFirestore, FieldValue, FieldPath, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import type { NotificationCategory } from "../types.js";
+import { queueNativeAlert } from "./nativePush.js";
 
 /** Per-player opt-out map: category -> whether the player wants it. */
 export type NotificationPrefs = Partial<Record<NotificationCategory, boolean>>;
@@ -197,6 +198,14 @@ export async function notify(recipientPlayerIds: string[], payload: NotifyPayloa
   // onBackgroundMessage / the client's onMessage. This is deliberate: a
   // `notification` payload would be auto-displayed by the SDK in the background
   // AND re-shown by our handler, producing duplicate notifications.
+  // Native iOS app: queued for deliverNativePush (the only function holding the
+  // APNs key). A queueing failure must not stop web push.
+  try {
+    await queueNativeAlert(eligible, payload);
+  } catch (err) {
+    console.error("queueNativeAlert failed", err);
+  }
+
   const tokens = await loadTokensForPlayers(eligible);
   if (tokens.length === 0) return;
 

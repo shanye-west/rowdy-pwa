@@ -30,26 +30,29 @@ function NativeSession({ children }: { children: ReactNode }) {
     }).catch(console.error);
   }, [context, authLoading, loading, tournament, data]);
   useEffect(() => {
-    const openStandings = ({ url }: { url: string }) => {
-      if (url.startsWith('rowdytest://standings')) {
-        history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate'));
-      }
+    const go = (path: string) => {
+      history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate'));
     };
-    const consumeRoute = () => RowdyNative.takeOpenStandings().then(({ open }) => { if (open) openStandings({ url: 'rowdytest://standings' }); }).catch(console.error);
-    const shortcut = RowdyNative.addListener("openStandings", () => void consumeRoute());
-    void consumeRoute();
-    const resume = CapacitorApp.addListener('appStateChange', ({ isActive }) => { if (isActive) void consumeRoute(); });
-    const listener = CapacitorApp.addListener('appUrlOpen', openStandings);
-    void CapacitorApp.getLaunchUrl().then(result => { if (result) openStandings(result); });
+    // rowdycup://standings (Live Activity tap) and rowdycup://<path> deep links.
+    const openUrl = ({ url }: { url: string }) => {
+      if (!url.startsWith('rowdycup://')) return;
+      const rest = url.slice('rowdycup://'.length);
+      go(rest === 'standings' || rest === '' ? '/' : `/${rest.replace(/^\/+/, '')}`);
+    };
+    // Notification taps: a link that arrived before we listened, then live ones.
+    const openLink = ({ link }: { link: string | null }) => { if (link?.startsWith('/')) go(link); };
+    void RowdyNative.takePendingLink().then(openLink).catch(console.error);
+    const tap = RowdyNative.addListener('openLink', openLink);
+    const listener = CapacitorApp.addListener('appUrlOpen', openUrl);
+    void CapacitorApp.getLaunchUrl().then(result => { if (result) openUrl(result); });
     const click = (event: MouseEvent) => {
       const anchor = event.target instanceof Element ? event.target.closest('a') : null;
       if (!anchor) return;
       const url = new URL(anchor.href, location.href);
       if (url.origin === location.origin) return;
-      if (url.origin === 'https://app.rowdycup.com' && url.pathname !== '/rules-official') {
+      if (url.origin === 'https://app.rowdycup.com') {
         event.preventDefault(); event.stopPropagation();
-        history.pushState({}, '', url.pathname + url.search + url.hash);
-        window.dispatchEvent(new PopStateEvent('popstate'));
+        go(url.pathname + url.search + url.hash);
         return;
       }
       if (!['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol)) return;
@@ -57,12 +60,7 @@ function NativeSession({ children }: { children: ReactNode }) {
       void RowdyNative.openExternal({ url: url.href }).catch(console.error);
     };
     document.addEventListener('click', click, true);
-    return () => { document.removeEventListener('click', click, true); void listener.then(handle => handle.remove()); void resume.then(handle => handle.remove()); void shortcut.then(handle => handle.remove()); };
+    return () => { document.removeEventListener('click', click, true); void listener.then(handle => handle.remove()); void tap.then(handle => handle.remove()); };
   }, []);
   return <NativeData.Provider value={data}>{children}</NativeData.Provider>;
-}
-export function NativeRulesOfficial() {
-  const open = () => RowdyNative.openExternal({ url: 'https://app.rowdycup.com/rules-official' });
-  useEffect(() => { void open().catch(console.error); }, []);
-  return <div className="p-6 space-y-4"><p>Rules Official opens in your browser using the existing protected web app. Sign in there if needed.</p><button onClick={() => void open()}>Open Rules Official</button></div>;
 }

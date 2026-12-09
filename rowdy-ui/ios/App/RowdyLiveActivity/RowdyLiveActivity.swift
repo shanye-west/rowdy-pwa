@@ -2,43 +2,61 @@ import ActivityKit
 import WidgetKit
 import SwiftUI
 
+private func points(_ value: Double) -> String {
+    value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value)
+}
+
 struct StandingsView: View {
     let snapshot: RowdySnapshot
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(snapshot.tournamentName).font(.headline).lineLimit(1)
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(snapshot.teamA).lineLimit(1)
+                Text(snapshot.tournamentName).font(.headline).lineLimit(1)
                 Spacer()
-                Text(snapshot.pointsA, format: .number).bold()
-                Text("–")
-                Text(snapshot.pointsB, format: .number).bold()
-                Spacer()
-                Text(snapshot.teamB).lineLimit(1)
+                if let status = snapshot.status {
+                    Text(status).font(.caption).bold().opacity(0.85)
+                }
             }
-            Text("Last saved \(snapshot.date.formatted(date: .abbreviated, time: .shortened))").font(.caption)
+            HStack(alignment: .firstTextBaseline) {
+                Text(snapshot.teamA).font(.subheadline).lineLimit(1)
+                Spacer(minLength: 8)
+                Text(points(snapshot.displayA)).font(.title).bold().monospacedDigit()
+                Text("–").font(.title2)
+                Text(points(snapshot.displayB)).font(.title).bold().monospacedDigit()
+                Spacer(minLength: 8)
+                Text(snapshot.teamB).font(.subheadline).lineLimit(1)
+            }
+            HStack {
+                if snapshot.liveA != nil {
+                    Text("Confirmed \(points(snapshot.pointsA))–\(points(snapshot.pointsB))")
+                }
+                Spacer()
+                Text(snapshot.date, style: .relative) + Text(" ago")
+            }.font(.caption2).opacity(0.75)
         }.padding()
     }
 }
+
 @main
 struct RowdyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RowdyAttributes.self) { context in
             StandingsView(snapshot: context.state.snapshot)
-                .activityBackgroundTint(Color(red: 0.04, green: 0.15, blue: 0.27))
+                .activityBackgroundTint(Color(red: 0.07, green: 0.14, blue: 0.28))
                 .activitySystemActionForegroundColor(.white)
                 .foregroundStyle(.white)
-                .widgetURL(URL(string: "rowdytest://standings"))
+                .widgetURL(URL(string: "rowdycup://standings"))
         } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.center) { StandingsView(snapshot: context.state.snapshot) }
+            let s = context.state.snapshot
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.center) { StandingsView(snapshot: s) }
             } compactLeading: {
-                Text(context.state.snapshot.pointsA, format: .number)
+                Text(points(s.displayA)).bold().monospacedDigit()
             } compactTrailing: {
-                Text(context.state.snapshot.pointsB, format: .number)
+                Text(points(s.displayB)).bold().monospacedDigit()
             } minimal: {
-                Text("\(context.state.snapshot.pointsA.formatted())–\(context.state.snapshot.pointsB.formatted())").font(.caption2)
-            }.widgetURL(URL(string: "rowdytest://standings"))
+                Text("\(points(s.displayA))–\(points(s.displayB))").font(.caption2).monospacedDigit()
+            }.widgetURL(URL(string: "rowdycup://standings"))
         }
     }
 }

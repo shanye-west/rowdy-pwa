@@ -1,7 +1,7 @@
 import Foundation
 import ActivityKit
 
-// Main-app private storage: also accessible to App Intents running in this target.
+// Main-app private storage for the last confirmed standings.
 enum RowdyStore {
     static var defaults = UserDefaults.standard
     static let key = "rowdy.standings.v1"

@@ -14,6 +14,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { info } from "firebase-functions/logger";
 import { requireAdmin, requirePlayer } from "../helpers/adminAuth.js";
 import { tokensToPrune } from "../messaging/notify.js";
+import { NATIVE_DEVICES, queueNativeAlert } from "../messaging/nativePush.js";
 import type { NotificationCategory } from "../types.js";
 
 function db() {
@@ -29,8 +30,18 @@ export const sendTestPush = onCall({ timeoutSeconds: 60 }, async (request: Calla
   const snap = await db().collection("pushTokens").where("playerId", "==", playerId).get();
   const tokens = [...new Set(snap.docs.map((doc) => doc.data().token)
     .filter((token): token is string => typeof token === "string" && token.length > 0))];
-  if (!tokens.length) {
+  const nativeDevices = await db().collection(NATIVE_DEVICES).where("playerId", "==", playerId).get();
+  const nativeCount = nativeDevices.docs.filter((d) => typeof d.data().apnsToken === "string" && d.data().apnsToken).length;
+  if (!tokens.length && !nativeCount) {
     throw new HttpsError("failed-precondition", "No registered devices found. Turn notifications off and back on, then retry.");
+  }
+  if (nativeCount > 0) {
+    await queueNativeAlert([playerId], {
+      category: "test" as NotificationCategory,
+      title: "Rowdy Cup test notification",
+      body: "Push notifications are working on this device. Only you received this test.",
+      link: "/settings/notifications",
+    });
   }
   let accepted = 0;
   const errors = new Set<string>();
@@ -60,7 +71,7 @@ export const sendTestPush = onCall({ timeoutSeconds: 60 }, async (request: Calla
     await batch.commit();
   }
   // FCM acceptance is not proof that the phone displayed a notification.
-  const result = { accepted, failed: tokens.length - accepted, errors: [...errors], pruned: dead.length };
+  const result = { accepted, failed: tokens.length - accepted, errors: [...errors], pruned: dead.length, nativeQueued: nativeCount };
   info("Admin test push result", { playerId, ...result });
   return result;
 });
