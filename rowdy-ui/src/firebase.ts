@@ -1,8 +1,10 @@
+import { isNative } from "./native/platform";
 import { initializeApp } from "firebase/app";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { getFunctions } from "firebase/functions";
 import { 
   getAuth,
+  initializeAuth,
   setPersistence,
   browserLocalPersistence,
   signInWithEmailAndPassword,
@@ -24,7 +26,10 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);
+// Email/password in WKWebView needs persistence, but no browser redirect iframe.
+export const auth = isNative()
+  ? initializeAuth(app, { persistence: browserLocalPersistence })
+  : getAuth(app);
 export const functions = getFunctions(app);
 
 // Initialize Firestore with modern persistence API
@@ -40,7 +45,9 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({
     tabManager: persistentMultipleTabManager()
   }),
-  experimentalAutoDetectLongPolling: true,
+  ...(isNative()
+    ? { experimentalForceLongPolling: true }
+    : { experimentalAutoDetectLongPolling: true }),
 });
 
 // Export auth utilities for use in AuthContext

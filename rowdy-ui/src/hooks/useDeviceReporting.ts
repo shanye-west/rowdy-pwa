@@ -1,3 +1,4 @@
+import { isNative } from "../native/platform";
 import { useEffect } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../firebase";
@@ -24,7 +25,7 @@ function lastReport(): { signature: string; at: number } {
 
 export function useDeviceReporting(playerId: string | undefined) {
   useEffect(() => {
-    if (!playerId) return;
+    if (!playerId || isNative()) return;
     let busy = false;
     const send = async () => {
       if (document.visibilityState !== "visible" || !navigator.onLine || busy) return;
