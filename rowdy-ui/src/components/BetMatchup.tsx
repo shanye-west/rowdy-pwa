@@ -8,6 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import SideLabel from "./SideLabel";
+import { pw, stake } from "../native/picks";
 
 export interface MatchupSide {
   /** The side's name (player pairing or team name). */
@@ -55,9 +56,9 @@ export default function BetMatchup({ teamA, teamB, amount, footer, bare, mine }:
               mine ? "text-emerald-700" : "text-muted-foreground"
             }`}
           >
-            {mine ? "Yours" : "Bet"}
+            {mine ? "Yours" : pw("Bet", "Pick")}
           </span>
-          <span className="text-sm font-bold tabular-nums text-foreground">${amount}</span>
+          <span className="text-sm font-bold tabular-nums text-foreground">{stake(amount)}</span>
         </div>
         <SideCell side={teamB} align="right" />
       </div>

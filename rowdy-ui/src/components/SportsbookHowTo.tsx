@@ -11,6 +11,7 @@
 
 import type { ReactNode } from "react";
 import { Modal } from "./Modal";
+import { PICKS_MODE, pw } from "../native/picks";
 
 export interface SportsbookHowToProps {
   isOpen: boolean;
@@ -25,9 +26,21 @@ const UNDER_COLOR = "#475569";
 
 export default function SportsbookHowTo({ isOpen, onClose, hasCaptainsMatch }: SportsbookHowToProps) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="🎲 How the Sportsbook works" ariaLabel="Sportsbook how-to" maxWidth="max-w-md">
+    <Modal isOpen={isOpen} onClose={onClose} title={pw("🎲 How the Sportsbook works", "How Picks works")} ariaLabel={pw("Sportsbook how-to", "Picks how-to")} maxWidth="max-w-md">
       <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1 text-sm leading-relaxed text-foreground">
         {/* The basics */}
+        {PICKS_MODE ? (
+        <Section title="The basics">
+          <p className="text-muted-foreground">
+            Every pick is head-to-head between two players for the same number of{" "}
+            <strong className="text-foreground">points</strong>. The winner gains the points, the other player loses
+            them, and a tie is a <em>push</em> (no points change). There's no house and no odds.
+          </p>
+          <p className="text-muted-foreground">
+            Points are just for bragging rights. They aren't money, can't be bought, and can't be cashed out.
+          </p>
+        </Section>
+        ) : (
         <Section title="The basics">
           <p className="text-muted-foreground">
             Every bet is head-to-head between two players, <strong className="text-foreground">even money at a flat
@@ -39,15 +52,16 @@ export default function SportsbookHowTo({ isOpen, onClose, hasCaptainsMatch }: S
             <strong className="text-foreground">tab</strong>.
           </p>
         </Section>
+        )}
 
         {/* Two ways to bet */}
-        <Section title="Two ways to start a bet">
+        <Section title={pw("Two ways to start a bet", "Two ways to start a pick")}>
           <Bullet>
-            <strong>Open offer</strong> — post a bet to the marketplace and let anyone take the other side. It shows
+            <strong>Open offer</strong> — {pw("post a bet to the marketplace and let anyone take the other side.", "post a pick to the board and let anyone take the other side.")} It shows
             up on the event for everyone until someone grabs it (or you cancel it).
           </Bullet>
           <Bullet>
-            <strong>Challenge a player</strong> — aim a bet at one specific person. Only they can accept or decline it.
+            <strong>Challenge a player</strong> — {pw("aim a bet at one specific person.", "aim a pick at one specific person.")} Only they can accept or decline it.
           </Bullet>
           <p className="text-muted-foreground">
             You can also <strong className="text-foreground">Take</strong> any open offer someone else posted — that
@@ -61,7 +75,7 @@ export default function SportsbookHowTo({ isOpen, onClose, hasCaptainsMatch }: S
             <li>Someone posts an offer or sends a challenge.</li>
             <li>
               When another player <strong className="text-foreground">takes the offer</strong> (or the challenged player{" "}
-              <strong className="text-foreground">accepts</strong>), the bet <strong className="text-foreground">locks
+              <strong className="text-foreground">accepts</strong>), the {pw("bet", "pick")} <strong className="text-foreground">locks
               in</strong> and goes live.
             </li>
             <li>
@@ -71,14 +85,14 @@ export default function SportsbookHowTo({ isOpen, onClose, hasCaptainsMatch }: S
                 : " (the match tees off / the tournament begins) — after that it's set."}
             </li>
             <li>
-              When the result is known, the bet <strong className="text-foreground">settles automatically</strong> and
-              lands in Completed Bets with the payout.
+              When the result is known, the {pw("bet", "pick")} <strong className="text-foreground">settles automatically</strong> and
+              {pw("lands in Completed Bets with the payout.", "lands in Completed with the points.")}
             </li>
           </ol>
         </Section>
 
         {/* What you can bet */}
-        <Section title="What you can bet">
+        <Section title={pw("What you can bet", "What you can pick")}>
           {hasCaptainsMatch ? (
             <>
               <Market
@@ -175,6 +189,13 @@ export default function SportsbookHowTo({ isOpen, onClose, hasCaptainsMatch }: S
         </Section>
 
         {/* The tab + leaders */}
+        {PICKS_MODE ? (
+        <Section title="Leaders">
+          <Bullet>
+            <strong>Leaders</strong> is the shared standings of everyone's settled picks: net points and a W-L record.
+          </Bullet>
+        </Section>
+        ) : (
         <Section title="Money Leaders & your tab">
           <Bullet>
             <strong>Money Leaders</strong> is the shared standings of everyone's settled bets — net winnings and a
@@ -189,10 +210,11 @@ export default function SportsbookHowTo({ isOpen, onClose, hasCaptainsMatch }: S
             it clears off your tab. Money Leaders standings don't change — only the amounts-owed tab does.
           </Bullet>
         </Section>
+        )}
 
         <div className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
           Heads up: a <strong className="text-foreground">push</strong> happens on any tie at the line (a halved match,
-          equal session points, an exact O/U number). Nobody wins or loses — the stake just comes back.
+          equal session points, an exact O/U number). {pw("Nobody wins or loses — the stake just comes back.", "Nobody gains or loses points.")}
         </div>
       </div>
 

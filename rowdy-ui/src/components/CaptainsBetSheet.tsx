@@ -25,6 +25,7 @@ import { useToast } from "../contexts/ToastContext";
 import { betsApi } from "../api/bets";
 import type { CreateBetOfferRequest } from "../api/adminContracts";
 import type { BetDoc, BetOverUnderMetric } from "../types";
+import { PICKS_MODE, pw, stake } from "../native/picks";
 
 const QUICK_AMOUNTS = [10, 20, 50, 100];
 const STEP = 5;
@@ -160,7 +161,7 @@ export default function CaptainsBetSheet({
       }
       onClose();
     } catch (e) {
-      showToast({ variant: "error", message: e instanceof Error ? e.message : "Couldn't post the bet" });
+      showToast({ variant: "error", message: e instanceof Error ? e.message : pw("Couldn't post the bet", "Couldn't post the pick") });
       setSubmitting(false);
     }
   };
@@ -192,7 +193,7 @@ export default function CaptainsBetSheet({
   const noRoundsLeft = betType === "round" && bettableRounds.length === 0;
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Captains' match" ariaLabel="Place a captains' match bet">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Captains' match" ariaLabel={pw("Place a captains' match bet", "Make a captains' match pick")}>
       {reviewing ? (
         <BetSlipReview
           contextLabel={contextLabel}
@@ -238,7 +239,7 @@ export default function CaptainsBetSheet({
               <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Round</div>
               {noRoundsLeft ? (
                 <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-                  Every round has been played — there's nothing left to bet here.
+                  Every round has been played — {pw("there's nothing left to bet here.", "there's nothing left to pick here.")}
                 </p>
               ) : (
                 <select
@@ -390,7 +391,7 @@ export default function CaptainsBetSheet({
           {/* Stake stepper + presets */}
           <div>
             <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Stake (each side risks this)
+              {pw("Stake (each side risks this)", "Points (each side puts up this many)")}
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -402,7 +403,7 @@ export default function CaptainsBetSheet({
                 <Minus className="h-4 w-4" />
               </button>
               <div className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-card py-2">
-                <span className="text-lg font-bold text-muted-foreground">$</span>
+                {!PICKS_MODE && <span className="text-lg font-bold text-muted-foreground">$</span>}
                 <input
                   type="number"
                   min={1}
@@ -411,6 +412,7 @@ export default function CaptainsBetSheet({
                   onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
                   className="input-lg w-20 bg-transparent text-center text-lg font-bold text-foreground focus:outline-none"
                 />
+                {PICKS_MODE && <span className="text-sm font-bold text-muted-foreground">pts</span>}
               </div>
               <button
                 type="button"
@@ -431,7 +433,7 @@ export default function CaptainsBetSheet({
                     amount === a ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-muted"
                   }`}
                 >
-                  ${a}
+                  {stake(a)}
                 </button>
               ))}
             </div>
@@ -492,7 +494,7 @@ export default function CaptainsBetSheet({
               disabled={!canSubmit}
               className="flex-1 rounded-lg bg-green-600 px-4 py-3 text-base font-semibold text-white transition-transform active:scale-95 hover:bg-green-700 disabled:opacity-60"
             >
-              Review bet
+              {pw("Review bet", "Review pick")}
             </button>
           </div>
 
@@ -527,7 +529,7 @@ export default function CaptainsBetSheet({
                         <span className="text-muted-foreground">·</span> {bettorName(b.proposerId)}
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
-                        <span className="font-bold tabular-nums text-foreground">${b.amount}</span>
+                        <span className="font-bold tabular-nums text-foreground">{stake(b.amount)}</span>
                         {loggedIn ? (
                           <button
                             type="button"

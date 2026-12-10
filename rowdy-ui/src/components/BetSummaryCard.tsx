@@ -7,6 +7,7 @@
 
 import { memo } from "react";
 import { Card } from "./ui/card";
+import { PICKS_MODE, stake } from "../native/picks";
 
 interface BetSummaryCardProps {
   /** Net of settled bets (positive = up, negative = down). */
@@ -20,7 +21,7 @@ interface BetSummaryCardProps {
   youOwe: number;
 }
 
-const signed = (n: number): string => (n < 0 ? `-$${Math.abs(n)}` : `$${n}`);
+const signed = stake;
 
 function BetSummaryCard({ net, wins, losses, pushes, owedToYou, youOwe }: BetSummaryCardProps) {
   const netColor = net > 0 ? "text-emerald-400" : net < 0 ? "text-red-400" : "text-white";
@@ -32,6 +33,7 @@ function BetSummaryCard({ net, wins, losses, pushes, owedToYou, youOwe }: BetSum
         {wins}W · {losses}L{pushes > 0 ? ` · ${pushes}P` : ""}
       </div>
 
+      {!PICKS_MODE && (
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-white/10 p-3">
           <div className="text-[0.6rem] font-semibold uppercase tracking-wide text-white/50">Owed to you</div>
@@ -42,6 +44,7 @@ function BetSummaryCard({ net, wins, losses, pushes, owedToYou, youOwe }: BetSum
           <div className="text-lg font-bold tabular-nums text-red-400">${youOwe}</div>
         </div>
       </div>
+      )}
     </Card>
   );
 }

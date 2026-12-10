@@ -49,8 +49,8 @@ export async function queueNativeAlert(playerIds: string[], payload: NotifyPaylo
   if (playerIds.length === 0) return;
   await db().collection(OUTBOX).add({
     playerIds,
-    title: payload.title,
-    body: payload.body,
+    title: payload.native?.title ?? payload.title,
+    body: payload.native?.body ?? payload.body,
     link: payload.link,
     category: payload.category,
     createdAt: FieldValue.serverTimestamp(),

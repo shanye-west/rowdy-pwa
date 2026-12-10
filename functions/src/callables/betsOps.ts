@@ -452,6 +452,10 @@ export const createBetChallenge = onCall(async (request) => {
         title: "New bet challenge",
         body: amount ? `${name} challenged you to a $${amount} bet` : `${name} challenged you to a bet`,
         link: "/sportsbook",
+        native: {
+          title: "New pick challenge",
+          body: amount ? `${name} challenged you to a ${amount}-point pick` : `${name} challenged you to a pick`,
+        },
       });
     }
   } catch (err) {
@@ -510,6 +514,10 @@ export const acceptBet = onCall(async (request) => {
       title: "Bet locked in",
       body: `${name} took your $${preBet.amount} bet — it's locked in`,
       link: "/sportsbook",
+      native: {
+        title: "Pick locked in",
+        body: `${name} took your ${preBet.amount}-point pick — it's locked in`,
+      },
     });
   } catch (err) {
     console.error("acceptBet notify failed:", err);

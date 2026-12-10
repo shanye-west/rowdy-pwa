@@ -34,11 +34,12 @@ import BetMatchup, { type MatchupSide } from "../components/BetMatchup";
 import SportsbookHowTo from "../components/SportsbookHowTo";
 import CaptainsBetSheet from "../components/CaptainsBetSheet";
 import { useCaptainsMatch } from "../hooks/useCaptainsMatch";
+import { BOOK_NAME, PICKS_MODE, pw, stake } from "../native/picks";
 import type { BetDoc, BetOverUnderMetric, BetSide, MatchDoc, PlayerDoc, RoundDoc } from "../types";
 
 type Tab = "markets" | "inplay" | "mybets";
 
-const money = (n: number): string => (n < 0 ? `-$${Math.abs(n)}` : `$${n}`);
+const money = stake;
 const oppositeSide = (s: BetSide): BetSide =>
   s === "teamA" ? "teamB" : s === "teamB" ? "teamA" : s === "over" ? "under" : "over";
 
@@ -290,7 +291,7 @@ export default function Sportsbook() {
   async function runAction(fn: () => Promise<unknown>, successMsg: string) {
     if (actionBusy) return;
     if (!navigator.onLine) {
-      showToast({ variant: "error", message: "You're offline — betting actions need a connection." });
+      showToast({ variant: "error", message: pw("You're offline — betting actions need a connection.", "You're offline — picks need a connection.") });
       return;
     }
     setActionBusy(true);
@@ -409,7 +410,7 @@ export default function Sportsbook() {
   // ---- gating ----
   if (!tournament) {
     return (
-      <Layout title="Sportsbook" showBack>
+      <Layout title={BOOK_NAME} showBack>
         <div className="empty-state">
           <div className="empty-state-icon">🎲</div>
           <div className="empty-state-text">No active tournament.</div>
@@ -419,10 +420,10 @@ export default function Sportsbook() {
   }
   if (!tournament.sportsbookEnabled) {
     return (
-      <Layout title="Sportsbook" series={tournament.series} showBack tournamentLogo={tournament.tournamentLogo}>
+      <Layout title={BOOK_NAME} series={tournament.series} showBack tournamentLogo={tournament.tournamentLogo}>
         <div className="empty-state">
           <div className="empty-state-icon">🎲</div>
-          <div className="empty-state-text">The sportsbook isn't open for this tournament yet.</div>
+          <div className="empty-state-text">{pw("The sportsbook", "Picks")} isn't open for this tournament yet.</div>
         </div>
       </Layout>
     );
@@ -579,7 +580,7 @@ export default function Sportsbook() {
   };
 
   return (
-    <Layout title="Sportsbook" series={tournament.series} showBack tournamentLogo={tournament.tournamentLogo}>
+    <Layout title={BOOK_NAME} series={tournament.series} showBack tournamentLogo={tournament.tournamentLogo}>
       <div className="space-y-6 px-4 py-6">
         {/* Tabs + How-it-works. A segmented control (muted track, raised active
             thumb) rather than three filled pills — quieter, and it reads as one
@@ -588,9 +589,9 @@ export default function Sportsbook() {
           <div className="flex flex-1 rounded-full bg-muted p-1">
             {(
               [
-                { id: "markets", label: "Open Bets" },
+                { id: "markets", label: pw("Open Bets", "Open Picks") },
                 { id: "inplay", label: "In Play" },
-                { id: "mybets", label: "My Bets" },
+                { id: "mybets", label: pw("My Bets", "My Picks") },
               ] as { id: Tab; label: string }[]
             ).map((t) => (
               <button
@@ -610,7 +611,7 @@ export default function Sportsbook() {
             type="button"
             onClick={() => setHowToOpen(true)}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-transform active:scale-95"
-            aria-label="How the sportsbook works"
+            aria-label={pw("How the sportsbook works", "How Picks works")}
             title="How it works"
           >
             <HelpCircle className="h-4 w-4" />
@@ -744,10 +745,10 @@ export default function Sportsbook() {
 
             {/* Shared ledger — everyone's settled-bet standings. */}
             <section className="space-y-2">
-              <SectionLabel>Money Leaders</SectionLabel>
+              <SectionLabel>{pw("Money Leaders", "Leaders")}</SectionLabel>
               {ledger.length === 0 ? (
                 <p className="px-1 text-xs text-muted-foreground">
-                  No settled bets yet — the ledger fills in as matches finish.
+                  {pw("No settled bets yet — the ledger fills in as matches finish.", "No settled picks yet — the leaderboard fills in as matches finish.")}
                 </p>
               ) : (
                 <Card className="overflow-hidden">
@@ -795,13 +796,13 @@ export default function Sportsbook() {
               <div className="empty-state">
                 <div className="empty-state-icon">🤝</div>
                 <div className="empty-state-text">
-                  No bets are locked in yet. As soon as someone takes a bet, it shows up here for the whole field to see.
+                  {pw("No bets are locked in yet. As soon as someone takes a bet, it shows up here for the whole field to see.", "No picks are locked in yet. As soon as someone takes a pick, it shows up here for the whole field to see.")}
                 </div>
               </div>
             ) : (
               <>
                 <p className="px-1 text-xs text-muted-foreground">
-                  Every locked-in bet across the field — see who's backing whom. Tap a match to follow it live.
+                  {pw("Every locked-in bet across the field — see who's backing whom. Tap a match to follow it live.", "Every locked-in pick across the field — see who's backing whom. Tap a match to follow it live.")}
                 </p>
                 {renderInPlayGroup("Matches", inPlayMatches)}
                 {renderInPlayGroup("Sessions", inPlaySessions)}
@@ -827,7 +828,7 @@ export default function Sportsbook() {
             )}
 
             {/* Your tab: head-to-head balances + settle-up */}
-            {player &&
+            {player && !PICKS_MODE &&
               (h2h.length > 0 ||
                 pendingSettlements.incoming.length > 0 ||
                 pendingSettlements.outgoing.length > 0) && (
@@ -951,7 +952,7 @@ export default function Sportsbook() {
                   <Link to="/login" className="font-semibold text-blue-600 underline">
                     Log in
                   </Link>{" "}
-                  to place and track your bets.
+                  {pw("to place and track your bets.", "to make and track your picks.")}
                 </div>
               </div>
             ) : (
@@ -968,7 +969,7 @@ export default function Sportsbook() {
                           <Button
                             size="sm"
                             disabled={actionBusy}
-                            onClick={() => runAction(() => betsApi.acceptBet({ betId: b.id }), "Bet accepted and locked in!")}
+                            onClick={() => runAction(() => betsApi.acceptBet({ betId: b.id }), pw("Bet accepted and locked in!", "Pick accepted and locked in!"))}
                           >
                             Accept
                           </Button>
@@ -1001,7 +1002,7 @@ export default function Sportsbook() {
                           onClick={() =>
                             confirmThen({
                               title: "Cancel this offer?",
-                              body: `This removes your $${b.amount} offer from the marketplace. No one has taken it yet.`,
+                              body: `This removes your ${stake(b.amount)} offer from the board. No one has taken it yet.`,
                               confirmLabel: "Cancel offer",
                               run: () => betsApi.cancelBet({ betId: b.id }),
                               success: "Offer cancelled.",
@@ -1036,11 +1037,11 @@ export default function Sportsbook() {
                             className="shrink-0"
                             onClick={() =>
                               confirmThen({
-                                title: "Cancel this bet?",
-                                body: `This calls off your locked-in $${b.amount} bet with ${opponentName(b)}. Neither of you wins or loses. This can't be undone once the match starts.`,
-                                confirmLabel: "Cancel bet",
+                                title: pw("Cancel this bet?", "Cancel this pick?"),
+                                body: `This calls off your locked-in ${stake(b.amount)} ${pw("bet", "pick")} with ${opponentName(b)}. Neither of you wins or loses. This can't be undone once the match starts.`,
+                                confirmLabel: pw("Cancel bet", "Cancel pick"),
                                 run: () => betsApi.cancelBet({ betId: b.id }),
-                                success: "Bet cancelled.",
+                                success: pw("Bet cancelled.", "Pick cancelled."),
                               })
                             }
                           >
@@ -1054,7 +1055,7 @@ export default function Sportsbook() {
 
                 {activeCount === 0 && (
                   <p className="px-1 text-xs text-muted-foreground">
-                    No active bets — find some action in Open Bets.
+                    {pw("No active bets — find some action in Open Bets.", "No active picks — find some in Open Picks.")}
                   </p>
                 )}
 
@@ -1069,7 +1070,7 @@ export default function Sportsbook() {
                     Completed
                   </SectionLabel>
                   {myBets.settled.length === 0 ? (
-                    <p className="px-1 text-xs text-muted-foreground">No completed bets yet.</p>
+                    <p className="px-1 text-xs text-muted-foreground">{pw("No completed bets yet.", "No completed picks yet.")}</p>
                   ) : (
                     <div className="space-y-3">
                       {myBets.settled.map((b) => {
@@ -1152,7 +1153,7 @@ export default function Sportsbook() {
               meId={player?.id}
               rosterOptions={rosterOptions}
               bettorName={playerName}
-              onTake={(b) => runAction(() => betsApi.acceptBet({ betId: b.id }), "Bet taken and locked in!")}
+              onTake={(b) => runAction(() => betsApi.acceptBet({ betId: b.id }), pw("Bet taken and locked in!", "Pick taken and locked in!"))}
             />
           );
         })()}
@@ -1174,7 +1175,7 @@ export default function Sportsbook() {
           meId={player?.id}
           rosterOptions={propSubjectOptions}
           bettorName={playerName}
-          onTake={(b) => runAction(() => betsApi.acceptBet({ betId: b.id }), "Bet taken and locked in!")}
+          onTake={(b) => runAction(() => betsApi.acceptBet({ betId: b.id }), pw("Bet taken and locked in!", "Pick taken and locked in!"))}
         />
       )}
 
@@ -1189,7 +1190,7 @@ export default function Sportsbook() {
           meId={player?.id}
           rosterOptions={propSubjectOptions}
           bettorName={playerName}
-          onTake={(b) => runAction(() => betsApi.acceptBet({ betId: b.id }), "Bet taken and locked in!")}
+          onTake={(b) => runAction(() => betsApi.acceptBet({ betId: b.id }), pw("Bet taken and locked in!", "Pick taken and locked in!"))}
         />
       )}
     </Layout>
@@ -1393,7 +1394,7 @@ function NetBadge({ net }: { net: number }) {
         net > 0 ? "bg-emerald-100 text-emerald-700" : net < 0 ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground"
       }`}
     >
-      {net < 0 ? `-$${Math.abs(net)}` : `$${net}`}
+      {stake(net)}
     </span>
   );
 }

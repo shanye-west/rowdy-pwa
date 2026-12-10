@@ -4,6 +4,7 @@
  * only: the parent owns the submit state and the API call. Rendered as an
  * in-place step inside the bet sheet (BetSheet).
  */
+import { pw, stake } from "../native/picks";
 
 interface BetSlipReviewProps {
   /** Context heading — the matchup, or "Cup Winner". */
@@ -52,12 +53,12 @@ export default function BetSlipReview({
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Stake</span>
-          <span className="font-bold tabular-nums text-foreground">${amount}</span>
+          <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{pw("Stake", "Points")}</span>
+          <span className="font-bold tabular-nums text-foreground">{stake(amount)}</span>
         </div>
         <div className="flex items-center justify-between border-t border-border pt-3">
           <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">To win</span>
-          <span className="text-lg font-bold tabular-nums text-emerald-600">${amount}</span>
+          <span className="text-lg font-bold tabular-nums text-emerald-600">{stake(amount)}</span>
         </div>
       </div>
 
@@ -82,7 +83,7 @@ export default function BetSlipReview({
           disabled={submitting}
           className="flex-1 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition-transform active:scale-95 hover:bg-green-700 disabled:opacity-60"
         >
-          {submitting ? "Posting…" : "Confirm bet"}
+          {submitting ? "Posting…" : pw("Confirm bet", "Confirm pick")}
         </button>
       </div>
     </div>

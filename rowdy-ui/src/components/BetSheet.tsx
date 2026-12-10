@@ -17,6 +17,7 @@ import { useToast } from "../contexts/ToastContext";
 import { betsApi } from "../api/bets";
 import type { CreateBetOfferRequest } from "../api/adminContracts";
 import type { BetDoc, BetTeamSide } from "../types";
+import { PICKS_MODE, pw, stake } from "../native/picks";
 
 const LINE_OPTIONS = [10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5];
 const QUICK_AMOUNTS = [10, 20, 50, 100];
@@ -137,7 +138,7 @@ export default function BetSheet({
       }
       onClose();
     } catch (e) {
-      showToast({ variant: "error", message: e instanceof Error ? e.message : "Couldn't post the bet" });
+      showToast({ variant: "error", message: e instanceof Error ? e.message : pw("Couldn't post the bet", "Couldn't post the pick") });
       setSubmitting(false);
     }
   };
@@ -158,7 +159,7 @@ export default function BetSheet({
   })();
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Place a bet" ariaLabel="Place a bet">
+    <Modal isOpen={isOpen} onClose={handleClose} title={pw("Place a bet", "Make a pick")} ariaLabel={pw("Place a bet", "Make a pick")}>
       {reviewing ? (
         <BetSlipReview
           contextLabel={label}
@@ -250,7 +251,7 @@ export default function BetSheet({
             </div>
           ) : (
             <div>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">You're betting</div>
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{pw("You're betting", "You're picking")}</div>
               <div className="flex items-stretch gap-2">
                 {(["teamA", "teamB"] as const).map((s) => {
                   const selected = teamSide === s;
@@ -288,7 +289,7 @@ export default function BetSheet({
           {/* Stake stepper + presets */}
           <div>
             <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Stake (each side risks this)
+              {pw("Stake (each side risks this)", "Points (each side puts up this many)")}
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -300,7 +301,7 @@ export default function BetSheet({
                 <Minus className="h-4 w-4" />
               </button>
               <div className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-card py-2">
-                <span className="text-lg font-bold text-muted-foreground">$</span>
+                {!PICKS_MODE && <span className="text-lg font-bold text-muted-foreground">$</span>}
                 <input
                   type="number"
                   min={1}
@@ -309,6 +310,7 @@ export default function BetSheet({
                   onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
                   className="input-lg w-20 bg-transparent text-center text-lg font-bold text-foreground focus:outline-none"
                 />
+                {PICKS_MODE && <span className="text-sm font-bold text-muted-foreground">pts</span>}
               </div>
               <button
                 type="button"
@@ -329,7 +331,7 @@ export default function BetSheet({
                     amount === a ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-muted"
                   }`}
                 >
-                  ${a}
+                  {stake(a)}
                 </button>
               ))}
             </div>
@@ -388,7 +390,7 @@ export default function BetSheet({
               disabled={!canSubmit}
               className="flex-1 rounded-lg bg-green-600 px-4 py-3 text-base font-semibold text-white transition-transform active:scale-95 hover:bg-green-700 disabled:opacity-60"
             >
-              Review bet
+              {pw("Review bet", "Review pick")}
             </button>
           </div>
 
@@ -412,7 +414,7 @@ export default function BetSheet({
                           <span className="text-muted-foreground">·</span> {bettorName(b.proposerId)}
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
-                          <span className="font-bold tabular-nums text-foreground">${b.amount}</span>
+                          <span className="font-bold tabular-nums text-foreground">{stake(b.amount)}</span>
                           {loggedIn ? (
                             <button
                               type="button"

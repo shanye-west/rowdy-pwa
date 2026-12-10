@@ -76,6 +76,12 @@ export interface NotifyPayload {
   /** App-relative deep link opened on tap, e.g. "/sportsbook" or "/match/abc". */
   link: string;
   /**
+   * Optional wording for the native iPhone app's push only. The App Store build
+   * presents bets as points-only "Picks", so money wording is swapped out there;
+   * web push and the in-app history keep `title`/`body`.
+   */
+  native?: { title: string; body: string };
+  /**
    * Id of the entity that spawned this notification (e.g. a comment id). When
    * set, it's stamped on every in-app history doc so the source's deletion can
    * find and remove them via `deleteNotificationsBySource` — keeping the bell in

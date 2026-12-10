@@ -23,6 +23,7 @@ import { useToast } from "../contexts/ToastContext";
 import { betsApi } from "../api/bets";
 import type { CreateBetOfferRequest } from "../api/adminContracts";
 import type { BetDoc, BetOverUnderMetric } from "../types";
+import { PICKS_MODE, pw, stake } from "../native/picks";
 
 // Each round is worth 1 point. Points O/U runs every half-point 0.5–3.5, so the
 // whole-point lines (1/2/3) can push; Wins O/U uses half-points only (no push).
@@ -152,7 +153,7 @@ export default function PlayerPropSheet({
       }
       onClose();
     } catch (e) {
-      showToast({ variant: "error", message: e instanceof Error ? e.message : "Couldn't post the bet" });
+      showToast({ variant: "error", message: e instanceof Error ? e.message : pw("Couldn't post the bet", "Couldn't post the pick") });
       setSubmitting(false);
     }
   };
@@ -196,7 +197,7 @@ export default function PlayerPropSheet({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Player props" ariaLabel="Place a player prop bet">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Player props" ariaLabel={pw("Place a player prop bet", "Make a player prop pick")}>
       {reviewing ? (
         <BetSlipReview
           contextLabel={review.contextLabel}
@@ -345,7 +346,7 @@ export default function PlayerPropSheet({
           {/* Stake stepper + presets */}
           <div>
             <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Stake (each side risks this)
+              {pw("Stake (each side risks this)", "Points (each side puts up this many)")}
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -357,7 +358,7 @@ export default function PlayerPropSheet({
                 <Minus className="h-4 w-4" />
               </button>
               <div className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-card py-2">
-                <span className="text-lg font-bold text-muted-foreground">$</span>
+                {!PICKS_MODE && <span className="text-lg font-bold text-muted-foreground">$</span>}
                 <input
                   type="number"
                   min={1}
@@ -366,6 +367,7 @@ export default function PlayerPropSheet({
                   onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
                   className="input-lg w-20 bg-transparent text-center text-lg font-bold text-foreground focus:outline-none"
                 />
+                {PICKS_MODE && <span className="text-sm font-bold text-muted-foreground">pts</span>}
               </div>
               <button
                 type="button"
@@ -386,7 +388,7 @@ export default function PlayerPropSheet({
                     amount === a ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-muted"
                   }`}
                 >
-                  ${a}
+                  {stake(a)}
                 </button>
               ))}
             </div>
@@ -447,7 +449,7 @@ export default function PlayerPropSheet({
               disabled={!canSubmit}
               className="flex-1 rounded-lg bg-green-600 px-4 py-3 text-base font-semibold text-white transition-transform active:scale-95 hover:bg-green-700 disabled:opacity-60"
             >
-              Review bet
+              {pw("Review bet", "Review pick")}
             </button>
           </div>
 
@@ -483,7 +485,7 @@ export default function PlayerPropSheet({
                         )}
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
-                        <span className="font-bold tabular-nums text-foreground">${b.amount}</span>
+                        <span className="font-bold tabular-nums text-foreground">{stake(b.amount)}</span>
                         {loggedIn ? (
                           <button
                             type="button"

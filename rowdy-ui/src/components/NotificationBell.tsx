@@ -16,6 +16,7 @@ import { useNotifications } from "../contexts/NotificationsContext";
 import { usePushNotifications } from "../hooks/usePushNotifications";
 import { toDateOrNull } from "../utils";
 import type { FirestoreTimestampLike } from "../types";
+import { picksText } from "../native/picks";
 
 /** Compact relative time, e.g. "now", "5m", "3h", "2d". */
 function relativeTime(ts: FirestoreTimestampLike | undefined): string {
@@ -152,12 +153,12 @@ export function NotificationBell() {
                       className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-2.5 pl-4 pr-2 text-left hover:bg-muted"
                     >
                       <div className="flex w-full items-center justify-between gap-2">
-                        <span className="truncate text-sm font-medium text-foreground">{n.title}</span>
+                        <span className="truncate text-sm font-medium text-foreground">{n.link?.startsWith("/sportsbook") ? picksText(n.title) : n.title}</span>
                         <span className="shrink-0 text-[0.65rem] text-muted-foreground/70">
                           {relativeTime(n.createdAt)}
                         </span>
                       </div>
-                      <span className="line-clamp-2 text-xs text-muted-foreground">{n.body}</span>
+                      <span className="line-clamp-2 text-xs text-muted-foreground">{n.link?.startsWith("/sportsbook") ? picksText(n.body) : n.body}</span>
                     </button>
                     <button
                       type="button"

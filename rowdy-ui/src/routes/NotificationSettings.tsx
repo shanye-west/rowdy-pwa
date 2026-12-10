@@ -18,6 +18,7 @@ import { usePushNotifications } from "../hooks/usePushNotifications";
 import { getPushDiagnostics, refreshPushRegistration } from "../messaging";
 import { useToast } from "../contexts/ToastContext";
 import type { NotificationCategory, NotificationPrefs } from "../types";
+import { pw } from "../native/picks";
 
 /**
  * Mirror of the server defaults (functions/src/messaging/notify.ts
@@ -44,8 +45,8 @@ const CATEGORIES: { key: NotificationCategory; label: string; description: strin
     label: "Tournament milestones",
     description: "A team takes the overall lead, a round goes final, or the Cup is decided.",
   },
-  { key: "chat", label: "Chat messages", description: "New comments and replies in match threads and the sportsbook feed." },
-  { key: "sportsbook", label: "Sportsbook & bets", description: "When someone challenges you to a bet or takes one of yours." },
+  { key: "chat", label: "Chat messages", description: pw("New comments and replies in match threads and the sportsbook feed.", "New comments and replies in match threads and the chat feed.") },
+  { key: "sportsbook", label: pw("Sportsbook & bets", "Picks"), description: pw("When someone challenges you to a bet or takes one of yours.", "When someone challenges you to a pick or takes one of yours.") },
 ];
 
 const setNotificationPrefs = httpsCallable<{ prefs: NotificationPrefs }, { success: boolean }>(
