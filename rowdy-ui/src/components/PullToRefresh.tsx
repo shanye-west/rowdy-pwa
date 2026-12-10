@@ -1,3 +1,4 @@
+import { haptic } from "../native/haptics";
 import React, { useEffect, useRef, useState } from "react";
 
 interface PullToRefreshProps {
@@ -98,7 +99,7 @@ export default function PullToRefresh({ children, onRefresh }: PullToRefreshProp
 
     const setPhaseIfChanged = (next: Phase) => {
       if (next === current) return;
-      if (next === "armed") navigator.vibrate?.(10);
+      if (next === "armed") haptic('selection', 10);
       current = next;
       setPhase(next);
     };

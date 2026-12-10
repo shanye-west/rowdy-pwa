@@ -171,6 +171,10 @@ export function alertPayload(input: {
       alert: { title: input.title, body: input.body },
       sound: "default",
       "thread-id": input.category,
+      // Flag unread on the icon while the app is closed (the PWA's service
+      // worker does the same); the app sets the exact count when opened.
+      // Test pushes aren't in the unread feed, so they leave it alone.
+      ...(input.category === "test" ? {} : { badge: 1 }),
     },
     link: input.link,
     category: input.category,

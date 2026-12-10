@@ -471,7 +471,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                       </Button>
                     )}
 
-                    {player?.isAdmin && (
+                    {player?.isAdmin && !isNative() && (
                       <Button
                         type="button"
                         variant="ghost"

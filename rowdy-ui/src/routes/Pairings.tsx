@@ -1,3 +1,4 @@
+import { haptic } from "../native/haptics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Lock, Hourglass, Trophy, AlertTriangle, CheckCircle2, ClipboardList, Dices } from "lucide-react";
@@ -457,7 +458,7 @@ export default function Pairings() {
   const submitPick = () =>
     run(async () => {
       await draftApi.submitDraftPick({ roundId, team: actingTeam, playerIds: selected });
-      navigator.vibrate?.(40);
+      haptic('success', 40);
     }, "Pick failed");
   const doUndo = () => run(() => draftApi.undoDraftPick({ roundId, team: undoTeam! }), "Undo failed");
 
@@ -542,7 +543,7 @@ export default function Pairings() {
               const count = draft?.totalMatches ?? 0;
               run(async () => {
                 await draftApi.finalizePairingDraft({ roundId });
-                navigator.vibrate?.([30, 40, 30]);
+                haptic('success', [30, 40, 30]);
                 showToast({
                   variant: "success",
                   message: `${count} match${count === 1 ? "" : "es"} created`,

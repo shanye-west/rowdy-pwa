@@ -16,6 +16,7 @@ export const RowdyNative = registerPlugin<{
   getPush(): Promise<NativePushState>;
   requestPush(): Promise<{ granted: boolean }>;
   setLiveActivities(options: { enabled: boolean }): Promise<void>;
+  setBadge(options: { count: number }): Promise<void>;
   setContext(options: { context: string }): Promise<void>;
   save(options: { context: string; snapshot: StandingsSnapshot }): Promise<void>;
   haptic(options: { kind: 'selection' | 'success' | 'queued' | 'error' }): Promise<void>;

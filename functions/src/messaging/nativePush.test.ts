@@ -30,10 +30,15 @@ describe("APNs dead tokens", () => {
 describe("APNs payloads", () => {
   it("alert carries the deep link outside aps", () => {
     expect(alertPayload({ title: "T", body: "B", link: "/chat", category: "chat" })).toEqual({
-      aps: { alert: { title: "T", body: "B" }, sound: "default", "thread-id": "chat" },
+      aps: { alert: { title: "T", body: "B" }, sound: "default", "thread-id": "chat", badge: 1 },
       link: "/chat",
       category: "chat",
     });
+  });
+
+  it("test pushes don't touch the badge", () => {
+    const p = alertPayload({ title: "T", body: "B", link: "/", category: "test" });
+    expect((p.aps as Record<string, unknown>).badge).toBeUndefined();
   });
 
   it("start includes attributes and an alert; content-state wraps the snapshot", () => {

@@ -87,7 +87,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         const items = toItems(snap);
         setUnread(items);
         // Wait for the feed snapshot; don't clear a background badge at boot.
-        void syncAppBadge(items.length > 0);
+        void syncAppBadge(items.length > 0, items.length);
       },
       () => {
         /* permission/transient errors — keep last known state */

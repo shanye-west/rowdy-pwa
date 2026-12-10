@@ -1,3 +1,4 @@
+import { haptic } from "../native/haptics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardList, Hourglass, Lock, Trophy, Users } from "lucide-react";
 import Layout from "../components/Layout";
@@ -361,7 +362,7 @@ export default function TeamDraft() {
             selected &&
             run(async () => {
               await teamDraftApi.pick({ tournamentId: tournament.id, team, playerId: selected });
-              navigator.vibrate?.(40);
+              haptic('success', 40);
             }, "Pick failed")
           }
           onUndo={doUndo}
@@ -408,7 +409,7 @@ export default function TeamDraft() {
             if (action === "finalize") {
               run(async () => {
                 await teamDraftApi.finalize({ tournamentId: tournament.id });
-                navigator.vibrate?.([30, 40, 30]);
+                haptic('success', [30, 40, 30]);
                 showToast({ variant: "success", message: "Teams locked in" });
               }, "Failed to lock in teams");
             } else if (action === "reset") {

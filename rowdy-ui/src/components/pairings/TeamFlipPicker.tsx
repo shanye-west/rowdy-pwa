@@ -1,3 +1,4 @@
+import { haptic } from "../../native/haptics";
 import { useEffect, useRef, useState } from "react";
 import { Dices } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -31,7 +32,7 @@ export default function TeamFlipPicker({
     const winner: DraftTeamKey = Math.random() < 0.5 ? "teamA" : "teamB";
     onChange(winner);
     setFlashed(winner);
-    navigator.vibrate?.(20);
+    haptic('selection', 20);
     if (flashTimer.current) clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlashed(null), 800);
   };
