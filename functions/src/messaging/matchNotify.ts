@@ -22,6 +22,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import type { Change, FirestoreEvent } from "firebase-functions/v2/firestore";
 import type { DocumentSnapshot } from "firebase-admin/firestore";
 import { notify } from "./notify.js";
+import { pushMatchLiveActivities } from "./nativePush.js";
 import { loadTournamentMeta } from "../helpers/roster.js";
 import type { MatchStatus } from "../types.js";
 
@@ -53,6 +54,9 @@ export async function handleMatchNotify(event: MatchWriteEvent): Promise<void> {
 
   const beforeStatus = (before?.status ?? {}) as Partial<MatchStatus>;
   const afterStatus = (after.status ?? {}) as Partial<MatchStatus>;
+
+  // Native iOS: the players' own "my match" Live Activity (every status change).
+  await pushMatchLiveActivities({ matchId: event.params.matchId, match: after, beforeStatus: before?.status });
 
   // Edge-triggered on the status-write only.
   const justClosed = afterStatus.closed === true && beforeStatus.closed !== true;

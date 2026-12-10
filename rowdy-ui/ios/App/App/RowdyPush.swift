@@ -51,6 +51,7 @@ final class RowdyPush: NSObject, UNUserNotificationCenterDelegate {
 
     var apnsToken: String? { defaults.string(forKey: "rowdy.push.apnsToken") }
     var pushToStartToken: String? { defaults.string(forKey: "rowdy.push.startToken") }
+    var matchPushToStartToken: String? { defaults.string(forKey: "rowdy.push.matchStartToken") }
 
     /// Whether Live Activities start on their own when a round begins.
     var liveActivitiesEnabled: Bool {
@@ -105,14 +106,45 @@ final class RowdyPush: NSObject, UNUserNotificationCenterDelegate {
                 report(["pushToStartToken": token])
             }
         }
+        Task {
+            for await data in Activity<RowdyMatchAttributes>.pushToStartTokenUpdates {
+                let token = data.map { String(format: "%02x", $0) }.joined()
+                guard token != matchPushToStartToken else { continue }
+                defaults.set(token, forKey: "rowdy.push.matchStartToken")
+                report(["matchPushToStartToken": token])
+            }
+        }
     }
 
     /// Track every activity (started in-app or by a server push-to-start) and
     /// report its update token, so the server can keep it current.
     private func observeActivities() {
         for activity in Activity<RowdyAttributes>.activities { observe(activity) }
+        for activity in Activity<RowdyMatchAttributes>.activities { observeMatch(activity) }
         Task {
             for await activity in Activity<RowdyAttributes>.activityUpdates { observe(activity) }
+        }
+        Task {
+            for await activity in Activity<RowdyMatchAttributes>.activityUpdates { observeMatch(activity) }
+        }
+    }
+
+    func observeMatch(_ activity: Activity<RowdyMatchAttributes>) {
+        guard !observedActivities.contains(activity.id) else { return }
+        observedActivities.insert(activity.id)
+        let attrs = activity.attributes
+        Task {
+            for await data in activity.pushTokenUpdates {
+                let token = data.map { String(format: "%02x", $0) }.joined()
+                report(["activity": ["activityId": activity.id, "kind": "match", "matchId": attrs.matchId,
+                                     "tournamentId": attrs.tournamentId, "token": token]])
+            }
+        }
+        Task {
+            for await state in activity.activityStateUpdates where state == .ended || state == .dismissed {
+                report(["activity": ["activityId": activity.id, "ended": true]])
+                break
+            }
         }
     }
 
@@ -123,7 +155,7 @@ final class RowdyPush: NSObject, UNUserNotificationCenterDelegate {
         Task {
             for await data in activity.pushTokenUpdates {
                 let token = data.map { String(format: "%02x", $0) }.joined()
-                report(["activity": ["activityId": activity.id, "tournamentId": tournamentId, "token": token]])
+                report(["activity": ["activityId": activity.id, "kind": "cup", "tournamentId": tournamentId, "token": token]])
             }
         }
         Task {

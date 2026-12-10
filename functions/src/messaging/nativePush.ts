@@ -61,6 +61,8 @@ export async function queueNativeAlert(playerIds: string[], payload: NotifyPaylo
 
 interface DeviceDoc {
   playerId?: string;
+  matchPushToStartToken?: unknown;
+  liveActivityMatches?: Record<string, boolean>;
   env?: unknown;
   apnsToken?: unknown;
   pushToStartToken?: unknown;
@@ -171,7 +173,9 @@ export async function pushLiveActivities(update: LiveActivityUpdate): Promise<vo
     const finishing = update.roundComplete || update.championDecided;
 
     // 1. Update or end every running activity.
-    const activities = running.docs.filter((d) => typeof d.data().token === "string" && isApnsEnv(d.data().env));
+    // Docs without a kind predate the per-match activity and are Cup activities.
+    const cupDocs = running.docs.filter((d) => d.data().kind !== "match");
+    const activities = cupDocs.filter((d) => typeof d.data().token === "string" && isApnsEnv(d.data().env));
     if (activities.length > 0) {
       const payload = liveActivityPayload({
         event: finishing ? "end" : "update",
@@ -207,7 +211,7 @@ export async function pushLiveActivities(update: LiveActivityUpdate): Promise<vo
 
     // 2. Auto-start on opted-in phones that don't have one yet for this round.
     if (finishing || !update.roundStarted) return;
-    const devicesWithActivity = new Set(running.docs.map((d) => d.data().deviceId));
+    const devicesWithActivity = new Set(cupDocs.map((d) => d.data().deviceId));
     const devices = await db().collection(NATIVE_DEVICES).where("liveActivitiesEnabled", "==", true).get();
     const targets = devices.docs.filter((d) =>
       shouldAutoStart(d.data() as DeviceDoc, update.roundId, devicesWithActivity.has(d.id))
@@ -245,6 +249,240 @@ export async function pushLiveActivities(update: LiveActivityUpdate): Promise<vo
   } catch (err) {
     logger.error("pushLiveActivities failed", {
       tournamentId: update.tournamentId,
+      error: err instanceof Error ? (err.stack ?? err.message) : String(err),
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// "My match" Live Activities
+// ---------------------------------------------------------------------------
+
+/** Mirrors Swift RowdyMatchAttributes.ContentState; keep the keys in sync. */
+export interface MatchActivityState {
+  leader: "teamA" | "teamB" | null;
+  margin: number;
+  thru: number;
+  dormie: boolean;
+  closed: boolean;
+  winner: "teamA" | "teamB" | "AS" | null;
+  /** Epoch milliseconds. */
+  updatedAt: number;
+}
+
+/** Mirrors Swift RowdyMatchAttributes (static for the life of the activity). */
+export interface MatchActivityAttributes {
+  matchId: string;
+  tournamentId: string;
+  /** e.g. "Round 2 · Match 3" */
+  title: string;
+  myTeam: "teamA" | "teamB";
+  teamAName: string;
+  teamBName: string;
+  /** e.g. "Shane & Bob" */
+  teamAPlayers: string;
+  teamBPlayers: string;
+  /** "#rrggbb", or "" for the default. */
+  colorA: string;
+  colorB: string;
+}
+
+type MatchStatusLike = {
+  leader?: unknown;
+  margin?: unknown;
+  thru?: unknown;
+  dormie?: unknown;
+  closed?: unknown;
+};
+
+/** Pure: Live Activity content from a match's server-computed status. */
+export function matchActivityState(
+  status: MatchStatusLike | undefined,
+  winner: unknown,
+  updatedAt: number
+): MatchActivityState {
+  const leader = status?.leader === "teamA" || status?.leader === "teamB" ? status.leader : null;
+  return {
+    leader,
+    margin: Math.abs(Number(status?.margin) || 0),
+    thru: Number(status?.thru) || 0,
+    dormie: status?.dormie === true,
+    closed: status?.closed === true,
+    winner: winner === "teamA" || winner === "teamB" || winner === "AS" ? winner : null,
+    updatedAt,
+  };
+}
+
+/** Pure: did anything the activity shows change? (Holes-only writes don't.) */
+export function matchStatusChanged(before: MatchStatusLike | undefined, after: MatchStatusLike | undefined): boolean {
+  const key = (s: MatchStatusLike | undefined) =>
+    JSON.stringify([s?.leader ?? null, s?.margin ?? 0, s?.thru ?? 0, s?.dormie === true, s?.closed === true]);
+  return key(before) !== key(after);
+}
+
+/** Pure: whether a device should get a push-to-start for this match. */
+export function shouldAutoStartMatch(device: DeviceDoc, matchId: string, hasRunningActivity: boolean): boolean {
+  return (
+    device.liveActivitiesEnabled === true &&
+    typeof device.matchPushToStartToken === "string" &&
+    !!device.matchPushToStartToken &&
+    isApnsEnv(device.env) &&
+    device.liveActivityMatches?.[matchId] !== true &&
+    !hasRunningActivity
+  );
+}
+
+function playerIdsOf(side: unknown): string[] {
+  return Array.isArray(side)
+    ? side.map((p) => (p as { playerId?: unknown })?.playerId).filter((id): id is string => typeof id === "string" && !!id)
+    : [];
+}
+
+/** "Shane Peterson" -> "Shane"; joined with " & ". */
+function shortNames(ids: string[], names: Map<string, string>): string {
+  return ids.map((id) => (names.get(id) ?? "").trim().split(/\s+/)[0] || "?").join(" & ");
+}
+
+/**
+ * Keep the players' own match on their Lock Screen: start it when the match
+ * gets its first score, update it on every status change, end it when the
+ * match closes. Called from notifyMatchEvents. Best-effort; never throws.
+ */
+export async function pushMatchLiveActivities(input: {
+  matchId: string;
+  match: Record<string, unknown>;
+  beforeStatus: MatchStatusLike | undefined;
+}): Promise<void> {
+  try {
+    const { matchId, match } = input;
+    const status = match.status as MatchStatusLike | undefined;
+    if (!matchStatusChanged(input.beforeStatus, status)) return;
+    const winner = (match.result as { winner?: unknown } | undefined)?.winner;
+    const state = matchActivityState(status, winner, Date.now());
+    const now = Math.floor(Date.now() / 1000);
+    const leaderChanged = (input.beforeStatus?.leader ?? null) !== state.leader;
+
+    // 1. Update or end running activities for this match.
+    const running = await db().collection(LIVE_ACTIVITIES).where("matchId", "==", matchId).get();
+    const live = running.docs.filter((d) => typeof d.data().token === "string" && isApnsEnv(d.data().env));
+    if (live.length > 0) {
+      const aps: Record<string, unknown> = {
+        timestamp: now,
+        event: state.closed ? "end" : "update",
+        "content-state": state,
+      };
+      if (state.closed) aps["dismissal-date"] = now + 60 * 60;
+      else aps["stale-date"] = now + 2 * 60 * 60;
+      const results = await sendApns(
+        live.map((d) => ({
+          token: d.data().token as string,
+          env: d.data().env,
+          pushType: "liveactivity" as const,
+          topic: LIVE_ACTIVITY_TOPIC,
+          priority: state.closed || leaderChanged ? 10 : 5,
+          payload: { aps },
+          collapseId: `rowdy-match-${matchId}`,
+        }))
+      );
+      const batch = db().batch();
+      let writes = 0;
+      results.forEach((result, i) => {
+        if (state.closed || isDeadToken(result)) {
+          batch.delete(live[i].ref);
+          writes++;
+        } else if (result.status !== 200) {
+          logger.warn("APNs match activity update rejected", { status: result.status, reason: result.reason });
+        }
+      });
+      if (writes > 0) await batch.commit();
+    }
+
+    // 2. Auto-start on the match's own players' phones once it's underway.
+    if (state.closed || state.thru <= 0) return;
+    const teamA = playerIdsOf(match.teamAPlayers);
+    const teamB = playerIdsOf(match.teamBPlayers);
+    const playerIds = [...new Set([...teamA, ...teamB])];
+    if (playerIds.length === 0) return;
+    const withActivity = new Set(running.docs.map((d) => d.data().deviceId));
+    const devices = (await loadDevicesForPlayers(playerIds)).filter((d) =>
+      shouldAutoStartMatch(d.data() as DeviceDoc, matchId, withActivity.has(d.id))
+    );
+    if (devices.length === 0) return;
+
+    // Static attributes: names, colors, title.
+    const tournamentId = typeof match.tournamentId === "string" ? match.tournamentId : "";
+    const roundId = typeof match.roundId === "string" ? match.roundId : "";
+    const [tSnap, rSnap, playerSnaps] = await Promise.all([
+      tournamentId ? db().collection("tournaments").doc(tournamentId).get() : null,
+      roundId ? db().collection("rounds").doc(roundId).get() : null,
+      db().getAll(...playerIds.map((id) => db().collection("players").doc(id))),
+    ]);
+    const t = tSnap?.data() ?? {};
+    const names = new Map(playerSnaps.map((p) => [p.id, String(p.data()?.displayName ?? "")]));
+    const day = rSnap?.data()?.day;
+    const title = [typeof day === "number" ? `Round ${day}` : null, typeof match.matchNumber === "number" ? `Match ${match.matchNumber}` : null]
+      .filter(Boolean)
+      .join(" · ") || "Your match";
+    const team = (x: unknown, fallback: string) => {
+      const name = (x as { name?: unknown } | undefined)?.name;
+      return typeof name === "string" && name.trim() ? name : fallback;
+    };
+    const color = (x: unknown) => {
+      const c = (x as { color?: unknown } | undefined)?.color;
+      return typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c : "";
+    };
+    const base = {
+      matchId,
+      tournamentId,
+      title,
+      teamAName: team(t.teamA, "Team A"),
+      teamBName: team(t.teamB, "Team B"),
+      teamAPlayers: shortNames(teamA, names),
+      teamBPlayers: shortNames(teamB, names),
+      colorA: color(t.teamA),
+      colorB: color(t.teamB),
+    };
+
+    const results = await sendApns(
+      devices.map((d) => {
+        const myTeam: "teamA" | "teamB" = teamA.includes(d.data().playerId) ? "teamA" : "teamB";
+        const attributes: MatchActivityAttributes = { ...base, myTeam };
+        return {
+          token: d.data().matchPushToStartToken as string,
+          env: d.data().env,
+          pushType: "liveactivity" as const,
+          topic: LIVE_ACTIVITY_TOPIC,
+          priority: 10 as const,
+          payload: {
+            aps: {
+              timestamp: now,
+              event: "start",
+              "attributes-type": "RowdyMatchAttributes",
+              attributes,
+              "content-state": state,
+              "stale-date": now + 2 * 60 * 60,
+              alert: { title: base.title, body: "Your match is live on your Lock Screen" },
+            },
+          },
+        };
+      })
+    );
+    const batch = db().batch();
+    results.forEach((result, i) => {
+      const ref = devices[i].ref;
+      if (isDeadToken(result)) {
+        batch.update(ref, { matchPushToStartToken: null, updatedAt: FieldValue.serverTimestamp() });
+      } else if (result.status === 200) {
+        // Once per match per phone: a dismissed activity stays dismissed.
+        batch.update(ref, { [`liveActivityMatches.${matchId}`]: true });
+      } else {
+        logger.warn("APNs match activity start rejected", { status: result.status, reason: result.reason });
+      }
+    });
+    await batch.commit();
+  } catch (err) {
+    logger.error("pushMatchLiveActivities failed", {
+      matchId: input.matchId,
       error: err instanceof Error ? (err.stack ?? err.message) : String(err),
     });
   }

@@ -76,6 +76,7 @@ export const registerNativeDevice = onCall(async (request: CallableRequest) => {
   if (!isApnsEnv(env)) throw new HttpsError("invalid-argument", "Invalid env");
   const apnsToken = optionalToken(request.data, "apnsToken");
   const pushToStartToken = optionalToken(request.data, "pushToStartToken");
+  const matchPushToStartToken = optionalToken(request.data, "matchPushToStartToken");
   const liveActivitiesEnabled = str(request.data, "liveActivitiesEnabled") === true;
   const appVersion = str(request.data, "appVersion");
 
@@ -95,6 +96,7 @@ export const registerNativeDevice = onCall(async (request: CallableRequest) => {
       liveActivitiesEnabled,
       ...(apnsToken !== undefined ? { apnsToken } : {}),
       ...(pushToStartToken !== undefined ? { pushToStartToken } : {}),
+      ...(matchPushToStartToken !== undefined ? { matchPushToStartToken } : {}),
       appVersion: typeof appVersion === "string" ? appVersion.slice(0, 64) : null,
       updatedAt: FieldValue.serverTimestamp(),
       ...(existing.exists ? {} : { createdAt: FieldValue.serverTimestamp() }),
@@ -149,6 +151,8 @@ export const reportNativeTokens = onCall(async (request: CallableRequest) => {
   const pushToStartToken = optionalToken(request.data, "pushToStartToken");
   if (apnsToken !== undefined) updates.apnsToken = apnsToken;
   if (pushToStartToken !== undefined) updates.pushToStartToken = pushToStartToken;
+  const matchPushToStartToken = optionalToken(request.data, "matchPushToStartToken");
+  if (matchPushToStartToken !== undefined) updates.matchPushToStartToken = matchPushToStartToken;
   if (Object.keys(updates).length > 0) {
     await ref.update({ ...updates, updatedAt: FieldValue.serverTimestamp() });
   }
@@ -166,13 +170,18 @@ export const reportNativeTokens = onCall(async (request: CallableRequest) => {
     } else {
       const token = optionalToken(activity, "token");
       const tournamentId = activity.tournamentId;
-      if (!token || typeof tournamentId !== "string" || tournamentId.length > 128 || tournamentId.includes("/")) {
+      const kind = activity.kind === "match" ? "match" : "cup";
+      const matchId = activity.matchId;
+      const validId = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 128 && !v.includes("/");
+      if (!token || !validId(tournamentId) || (kind === "match" && !validId(matchId))) {
         throw new HttpsError("invalid-argument", "Invalid activity");
       }
       await activityRef.set({
         activityId,
         deviceId,
+        kind,
         tournamentId,
+        ...(kind === "match" ? { matchId } : {}),
         token,
         env,
         updatedAt: FieldValue.serverTimestamp(),

@@ -1740,7 +1740,8 @@ export const computeRoundTotals = onDocumentWritten("matches/{matchId}", withTri
 // ============================================================================
 
 export const notifyMatchEvents = onDocumentWritten(
-  "matches/{matchId}",
+  // APNs key: this trigger also drives the native "my match" Live Activity.
+  { document: "matches/{matchId}", secrets: [APNS_AUTH_KEY] },
   withTriggerLogging("notifyMatchEvents", handleMatchNotify)
 );
 

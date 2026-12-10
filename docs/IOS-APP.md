@@ -4,6 +4,9 @@ The iPhone app is the same React app as the PWA, bundled into a native shell wit
 
 - **Push notifications via APNs**: chat, bets, match and tournament alerts. These are the same categories and preferences as web push.
 - **Live Activity**: Cup standings on the Lock Screen and Dynamic Island. The server starts it when a round begins (push-to-start), updates it on every point change, and ends it when the round goes final.
+- **"My match" Live Activity**: your own match ("2 UP thru 12 · vs Alex & Garret") on the Lock Screen and Dynamic Island. The server starts it on the match's players' phones when the match gets its first score, updates it on every status change, and ends it when the match closes.
+- **Widgets** (Home Screen small/medium, Lock Screen rectangular/inline/circular): the Cup score, plus your match status or next tee time. The app shares data through the App Group `group.com.rowdycup.app`. While the app is closed, the widget refreshes the score itself from public Firestore reads (rounds and your match), every 15 minutes during a match and hourly otherwise.
+- **Tee-time reminders**: a local, time-sensitive alert 30 minutes before each of your tee times. They're scheduled on the phone from your matches, with no server involved, and can be turned off in Settings → Notifications.
 - **Apple Watch companion**: read-only standings and match statuses, relayed from the phone.
 - **Haptics** on score entry.
 
@@ -23,13 +26,15 @@ Distribution is TestFlight. Production Firebase (`rowdy-pwa`) is the backend for
 notify() ──► in-app bell doc + FCM web push (PWA)                 [unchanged]
         └──► nativePushOutbox doc ──► deliverNativePush ──► APNs alert
 
-rounds/{id} pointTotals change ──► notifyTournamentEvents ──► APNs Live Activity
+rounds/{id} pointTotals change ──► notifyTournamentEvents ──► APNs Cup Live Activity
+matches/{id} status change ──────► notifyMatchEvents ───────► APNs "my match" Live Activity
                                                               (start / update / end)
 ```
 
 - `nativeDevices/{deviceId}` has one doc per installed app. The phone creates a random `deviceId` and `deviceSecret` on first launch. The signed-in web layer binds them to the player with `registerNativeDevice`. Tokens that iOS issues later, sometimes while the app is in the background (push-to-start and per-activity tokens), are sent from Swift to `reportNativeTokens`. That callable has no Firebase auth; the device secret authorizes it, and the server stores only the secret's hash.
 - Debug builds from Xcode use the APNs **sandbox**. TestFlight and App Store builds use **production**. The server stores each device's environment and sends to the matching gateway.
-- Live Activity auto-start happens once per round per phone. If someone dismisses it mid-round, it stays dismissed until the next round. Players can turn auto-start off in **Settings → Notifications → Live standings on Lock Screen**.
+- `liveActivities` docs carry `kind` (`cup` or `match`, plus `matchId`). Each activity type has its own push-to-start token on the device doc (`pushToStartToken`, `matchPushToStartToken`).
+- Live Activity auto-start happens once per round per phone for the Cup score, and once per match for "my match". If someone dismisses it mid-round, it stays dismissed until the next round. Players can turn auto-start off in **Settings → Notifications → Live standings on Lock Screen**.
 - Signing out unregisters the phone (`unregisterNativeDevice`) before the session ends.
 
 ## One-time setup (Apple)

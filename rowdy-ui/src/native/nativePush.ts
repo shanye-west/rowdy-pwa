@@ -18,6 +18,7 @@ type DevicePayload = {
   env: "sandbox" | "production";
   apnsToken: string | null;
   pushToStartToken: string | null;
+  matchPushToStartToken: string | null;
   liveActivitiesEnabled: boolean;
   appVersion: string;
 };
@@ -64,6 +65,7 @@ export async function syncNativeDevice(opts: { force?: boolean } = {}): Promise<
     env: state.env,
     apnsToken: pushOn ? state.apnsToken : null,
     pushToStartToken: liveOn ? state.pushToStartToken : null,
+    matchPushToStartToken: liveOn ? state.matchPushToStartToken : null,
     liveActivitiesEnabled: liveOn,
     appVersion: state.appVersion,
   };
@@ -113,4 +115,27 @@ export async function unregisterThisDevice(): Promise<void> {
   } catch {
     /* best-effort */
   }
+}
+
+// --- Tee-time reminders (local notifications; see NativeProvider) ---------
+
+const REMINDERS_KEY = "rowdy:teetime-reminders";
+/** Fired when a native preference changes so NativeProvider re-applies it. */
+export const NATIVE_PREFS_EVENT = "rowdy:native-prefs";
+
+export function teeTimeRemindersEnabled(): boolean {
+  try {
+    return localStorage.getItem(REMINDERS_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function setTeeTimeRemindersEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(REMINDERS_KEY, enabled ? "1" : "0");
+  } catch {
+    /* storage unavailable */
+  }
+  window.dispatchEvent(new Event(NATIVE_PREFS_EVENT));
 }

@@ -6,7 +6,7 @@ export interface StandingsSnapshot {
 export interface NativePushState {
   deviceId: string; deviceSecret: string; env: 'sandbox' | 'production';
   permission: 'granted' | 'denied' | 'prompt';
-  apnsToken: string | null; pushToStartToken: string | null;
+  apnsToken: string | null; pushToStartToken: string | null; matchPushToStartToken: string | null;
   liveActivitiesEnabled: boolean; liveActivitiesAllowed: boolean; appVersion: string;
 }
 export interface NativeState { snapshot: StandingsSnapshot | null; active: boolean; watch?: { paired: boolean; installed: boolean; reachable: boolean } }
@@ -17,6 +17,8 @@ export const RowdyNative = registerPlugin<{
   requestPush(): Promise<{ granted: boolean }>;
   setLiveActivities(options: { enabled: boolean }): Promise<void>;
   setBadge(options: { count: number }): Promise<void>;
+  saveWidget(options: { context: string; data: import('./widgetData').WidgetData }): Promise<void>;
+  setTeeTimeReminders(options: { reminders: import('./widgetData').TeeTimeReminder[] }): Promise<void>;
   setContext(options: { context: string }): Promise<void>;
   save(options: { context: string; snapshot: StandingsSnapshot }): Promise<void>;
   haptic(options: { kind: 'selection' | 'success' | 'queued' | 'error' }): Promise<void>;

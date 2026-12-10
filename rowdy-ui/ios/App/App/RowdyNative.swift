@@ -3,6 +3,7 @@ import ActivityKit
 import UIKit
 import WatchConnectivity
 import UserNotifications
+import WidgetKit
 
 @objc(RowdyNativePlugin)
 public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -14,6 +15,8 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setLiveActivities", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takePendingLink", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBadge", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveWidget", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTeeTimeReminders", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setContext", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
@@ -43,6 +46,7 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
             ]
             result["apnsToken"] = push.apnsToken ?? NSNull()
             result["pushToStartToken"] = push.pushToStartToken ?? NSNull()
+            result["matchPushToStartToken"] = push.matchPushToStartToken ?? NSNull()
             call.resolve(result)
         }
     }
@@ -65,6 +69,37 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
         let count = max(0, call.getInt("count") ?? 0)
         UNUserNotificationCenter.current().setBadgeCount(count) { _ in call.resolve() }
     }
+    /// Share standings + my matches with the widgets (App Group), then refresh them.
+    @objc func saveWidget(_ call: CAPPluginCall) {
+        guard let context = call.getString("context"), !context.isEmpty,
+              let object = call.getObject("data"),
+              let bytes = try? JSONSerialization.data(withJSONObject: object),
+              let data = try? JSONDecoder().decode(WidgetData.self, from: bytes) else {
+            call.reject("Invalid widget data"); return
+        }
+        Task { @MainActor in
+            guard UserDefaults.standard.string(forKey: "rowdy.context") == context else {
+                call.reject("Tournament or account changed"); return
+            }
+            if RowdyShared.widgetData != data {
+                RowdyShared.widgetData = data
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+            call.resolve()
+        }
+    }
+
+    /// Replace every scheduled tee-time reminder with this list.
+    @objc func setTeeTimeReminders(_ call: CAPPluginCall) {
+        let items = call.getArray("reminders", JSObject.self) ?? []
+        TeeTimeReminders.replace(with: items.compactMap { item in
+            guard let id = item["id"] as? String, let at = item["at"] as? Double,
+                  let title = item["title"] as? String, let body = item["body"] as? String else { return nil }
+            return TeeTimeReminders.Reminder(id: id, at: Date(timeIntervalSince1970: at / 1000), title: title, body: body,
+                                             link: item["link"] as? String)
+        }) { call.resolve() }
+    }
+
     @objc func takePendingLink(_ call: CAPPluginCall) {
         if let link = RowdyPush.shared.takePendingLink() { call.resolve(["link": link]) }
         else { call.resolve(["link": NSNull()]) }
@@ -75,6 +110,9 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
             if RowdyStore.setContext(context) {
                 WatchBridge.shared.clear()
                 await RowdyStore.end()
+                RowdyShared.widgetData = nil
+                WidgetCenter.shared.reloadAllTimelines()
+                TeeTimeReminders.replace(with: []) {}
             }
             call.resolve()
         }
@@ -174,5 +212,33 @@ class RowdyViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = true
         webView?.scrollView.alwaysBounceVertical = true
         bridge?.registerPluginInstance(RowdyNativePlugin())
+    }
+}
+
+/// Local, time-sensitive "you're on the tee soon" notifications. No server:
+/// scheduled from the tee times the app already has.
+enum TeeTimeReminders {
+    struct Reminder { let id: String; let at: Date; let title: String; let body: String; let link: String? }
+    static let prefix = "teetime-"
+
+    static func replace(with reminders: [Reminder], completion: @escaping () -> Void) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { pending in
+            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(prefix) })
+            let now = Date()
+            for reminder in reminders where reminder.at > now {
+                let content = UNMutableNotificationContent()
+                content.title = reminder.title
+                content.body = reminder.body
+                content.sound = .default
+                content.interruptionLevel = .timeSensitive
+                content.threadIdentifier = "teeTime"
+                if let link = reminder.link { content.userInfo = ["link": link] }
+                let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: reminder.at)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+                center.add(UNNotificationRequest(identifier: prefix + reminder.id, content: content, trigger: trigger))
+            }
+            completion()
+        }
     }
 }

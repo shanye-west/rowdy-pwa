@@ -37,7 +37,7 @@ struct StandingsView: View {
     }
 }
 
-@main
+
 struct RowdyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RowdyAttributes.self) { context in

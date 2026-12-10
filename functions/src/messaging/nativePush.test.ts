@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { alertPayload, isDeadToken, liveActivityPayload, type LiveActivitySnapshot } from "./apns.js";
-import { shouldAutoStart } from "./nativePush.js";
+import { matchActivityState, matchStatusChanged, shouldAutoStart, shouldAutoStartMatch } from "./nativePush.js";
 import { hashSecret, secretMatches } from "../callables/nativeDeviceOps.js";
 
 const snapshot: LiveActivitySnapshot = {
@@ -84,5 +84,34 @@ describe("device secret", () => {
     expect(secretMatches("b".repeat(64), stored)).toBe(false);
     expect(secretMatches(secret, undefined)).toBe(false);
     expect(secretMatches(secret, "short")).toBe(false);
+  });
+});
+
+describe("my-match Live Activity", () => {
+  it("maps server status to activity state", () => {
+    expect(matchActivityState({ leader: "teamB", margin: -2, thru: 12, dormie: false, closed: false }, undefined, 5)).toEqual({
+      leader: "teamB", margin: 2, thru: 12, dormie: false, closed: false, winner: null, updatedAt: 5,
+    });
+    expect(matchActivityState({ leader: null, margin: 0, thru: 18, closed: true }, "AS", 5)).toMatchObject({
+      leader: null, closed: true, winner: "AS",
+    });
+    expect(matchActivityState(undefined, "bogus", 5)).toMatchObject({ leader: null, margin: 0, thru: 0, winner: null });
+  });
+
+  it("only reacts to status changes, not holes-only writes", () => {
+    const s = { leader: "teamA", margin: 1, thru: 5, dormie: false, closed: false };
+    expect(matchStatusChanged(s, { ...s })).toBe(false);
+    expect(matchStatusChanged(s, { ...s, thru: 6 })).toBe(true);
+    expect(matchStatusChanged(undefined, { thru: 0 })).toBe(false);
+    expect(matchStatusChanged(undefined, { thru: 1, leader: "teamA", margin: 1 })).toBe(true);
+  });
+
+  it("auto-starts once per match on opted-in phones", () => {
+    const d = { liveActivitiesEnabled: true, matchPushToStartToken: "abc", env: "sandbox" };
+    expect(shouldAutoStartMatch(d, "m1", false)).toBe(true);
+    expect(shouldAutoStartMatch(d, "m1", true)).toBe(false);
+    expect(shouldAutoStartMatch({ ...d, liveActivityMatches: { m1: true } }, "m1", false)).toBe(false);
+    expect(shouldAutoStartMatch({ ...d, matchPushToStartToken: null }, "m1", false)).toBe(false);
+    expect(shouldAutoStartMatch({ ...d, liveActivitiesEnabled: false }, "m1", false)).toBe(false);
   });
 });

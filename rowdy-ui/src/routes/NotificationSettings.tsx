@@ -1,6 +1,7 @@
 import { isNative } from "../native/platform";
 import { RowdyNative } from "../native/standings";
-import { setLiveActivitiesEnabled } from "../native/nativePush";
+import { setLiveActivitiesEnabled, setTeeTimeRemindersEnabled, teeTimeRemindersEnabled } from "../native/nativePush";
+import { REMINDER_LEAD_MINUTES } from "../native/widgetData";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
@@ -84,10 +85,10 @@ function LiveActivityCard() {
   return (
     <Card className="flex items-center justify-between gap-4 p-4">
       <div className="min-w-0 text-sm">
-        <div className="font-semibold text-foreground">Live standings on Lock Screen</div>
+        <div className="font-semibold text-foreground">Live scores on Lock Screen</div>
         <p className="mt-0.5 text-muted-foreground">
           {state.allowed
-            ? "When a round starts, the Cup score appears on your Lock Screen and Dynamic Island and updates live. It ends when the round goes final."
+            ? "The Cup score and your own match appear on your Lock Screen and Dynamic Island once play starts, update hole by hole, and clear when they're final."
             : "Live Activities are turned off for Rowdy Cup in iPhone Settings → Rowdy Cup."}
         </p>
       </div>
@@ -95,7 +96,30 @@ function LiveActivityCard() {
         checked={state.enabled && state.allowed}
         onCheckedChange={() => void toggle()}
         disabled={busy || !state.allowed}
-        aria-label="Live standings on Lock Screen"
+        aria-label="Live scores on Lock Screen"
+      />
+    </Card>
+  );
+}
+
+/** iPhone app only: local "you're off in 30 minutes" alerts. */
+function TeeTimeRemindersCard() {
+  const [enabled, setEnabled] = useState(teeTimeRemindersEnabled);
+  return (
+    <Card className="flex items-center justify-between gap-4 p-4">
+      <div className="min-w-0 text-sm">
+        <div className="font-semibold text-foreground">Tee-time reminders</div>
+        <p className="mt-0.5 text-muted-foreground">
+          An alert {REMINDER_LEAD_MINUTES} minutes before each of your tee times. It's time-sensitive, so it can come through Focus modes.
+        </p>
+      </div>
+      <Switch
+        checked={enabled}
+        onCheckedChange={() => {
+          setEnabled(!enabled);
+          setTeeTimeRemindersEnabled(!enabled);
+        }}
+        aria-label="Tee-time reminders"
       />
     </Card>
   );
@@ -231,6 +255,7 @@ export default function NotificationSettings() {
           </Card>
 
           {isNative() && <LiveActivityCard />}
+          {isNative() && <TeeTimeRemindersCard />}
 
           {player.isAdmin && (
             <Card className="space-y-3 p-4">

@@ -26,3 +26,27 @@ struct RowdyAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable { let snapshot: RowdySnapshot }
     let tournamentId: String
 }
+
+/// "My match" Live Activity. Field names match the server's
+/// MatchActivityAttributes / MatchActivityState (functions/src/messaging/nativePush.ts).
+struct RowdyMatchAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        let leader: String?      // "teamA" | "teamB" | nil (all square)
+        let margin: Int
+        let thru: Int
+        let dormie: Bool
+        let closed: Bool
+        let winner: String?      // "teamA" | "teamB" | "AS" | nil
+        let updatedAt: Double    // epoch ms
+    }
+    let matchId: String
+    let tournamentId: String
+    let title: String            // "Round 2 · Match 3"
+    let myTeam: String           // "teamA" | "teamB"
+    let teamAName: String
+    let teamBName: String
+    let teamAPlayers: String     // "Shane & Bob"
+    let teamBPlayers: String
+    let colorA: String           // "#rrggbb" or ""
+    let colorB: String
+}

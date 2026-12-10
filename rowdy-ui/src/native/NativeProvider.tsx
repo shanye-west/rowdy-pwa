@@ -1,5 +1,7 @@
 import { App as CapacitorApp } from '@capacitor/app';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { buildMyMatches, buildTeeTimeReminders, buildWidgetData } from './widgetData';
+import { NATIVE_PREFS_EVENT, teeTimeRemindersEnabled } from './nativePush';
 import { useAuth } from '../contexts/AuthContext';
 import { useTournamentContext } from '../contexts/TournamentContext';
 import { useTournamentData } from '../hooks/useTournamentData';
@@ -12,23 +14,66 @@ export function NativeProvider({ children }: { children: ReactNode }) {
   return isNative() ? <NativeSession>{children}</NativeSession> : children;
 }
 function NativeSession({ children }: { children: ReactNode }) {
-  const { user, loading: authLoading } = useAuth();
-  const { tournament, loading } = useTournamentContext();
+  const { user, player, loading: authLoading } = useAuth();
+  const { tournament, loading, players, ensurePlayers } = useTournamentContext();
   const data = useTournamentData({ prefetchedTournament: tournament, preferDenormalizedTotals: false });
   const context = user && tournament ? `${user.uid}:${tournament.id}` : '';
   useEffect(() => {
     if (authLoading || (user && loading)) return;
     void nativeTask(() => RowdyNative.setContext({ context })).catch(console.error);
   }, [context, authLoading, loading, user]);
+  // Names for the players in my matches (widgets, reminders).
+  const playerId = player?.id ?? null;
+  const myMatchPlayerIds = useMemo(() => {
+    if (!playerId) return [];
+    const out = new Set<string>();
+    for (const matches of Object.values(data.matchesByRound)) {
+      for (const m of matches) {
+        const all = [...(m.teamAPlayers ?? []), ...(m.teamBPlayers ?? [])].map((p) => p.playerId);
+        if (all.includes(playerId)) all.forEach((id) => id && out.add(id));
+      }
+    }
+    return [...out].sort();
+  }, [data.matchesByRound, playerId]);
+  useEffect(() => { if (myMatchPlayerIds.length) ensurePlayers(myMatchPlayerIds); }, [myMatchPlayerIds, ensurePlayers]);
+  const myMatches = useMemo(
+    () => (playerId && tournament && data.tournament?.id === tournament.id
+      ? buildMyMatches({ tournament, rounds: data.rounds, matchesByRound: data.matchesByRound }, playerId, players)
+      : []),
+    [playerId, tournament, data.tournament, data.rounds, data.matchesByRound, players]
+  );
+
   useEffect(() => {
     if (authLoading || loading || !context || !tournament || data.loading || !data.standingsUpdatedAt || data.tournament?.id !== tournament.id) return;
     const snapshot = snapshotForSave(data, tournament.id);
     if (!snapshot) return;
+    const live = {
+      liveA: data.stats.teamAConfirmed + data.stats.teamAPending,
+      liveB: data.stats.teamBConfirmed + data.stats.teamBPending,
+    };
     void nativeTask(async () => {
       await RowdyNative.save({ context, snapshot });
       await RowdyNative.saveWatch({ context, snapshot: watchSnapshot(data, snapshot) });
+      await RowdyNative.saveWidget({ context, data: buildWidgetData(tournament, snapshot, live, myMatches) });
     }).catch(console.error);
-  }, [context, authLoading, loading, tournament, data]);
+  }, [context, authLoading, loading, tournament, data, myMatches]);
+
+  // Tee-time reminders: reschedule whenever my matches or the preference change.
+  const [prefsVersion, setPrefsVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setPrefsVersion((v) => v + 1);
+    window.addEventListener(NATIVE_PREFS_EVENT, bump);
+    return () => window.removeEventListener(NATIVE_PREFS_EVENT, bump);
+  }, []);
+  const lastReminders = useRef<string | null>(null);
+  useEffect(() => {
+    if (authLoading || !context) { lastReminders.current = null; return; }
+    const reminders = teeTimeRemindersEnabled() ? buildTeeTimeReminders(myMatches, Date.now()) : [];
+    const key = `${context}|${JSON.stringify(reminders)}`;
+    if (key === lastReminders.current) return;
+    lastReminders.current = key;
+    void nativeTask(() => RowdyNative.setTeeTimeReminders({ reminders })).catch(console.error);
+  }, [myMatches, prefsVersion, context, authLoading]);
   useEffect(() => {
     const go = (path: string) => {
       history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate'));
