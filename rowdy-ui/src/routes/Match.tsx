@@ -53,7 +53,6 @@ import { useToast } from "../contexts/ToastContext";
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
 import { useVisibilityFlush } from "../hooks/useVisibilityFlush";
 import ComponentErrorBoundary from "../components/ComponentErrorBoundary";
-import CommentThread from "../components/CommentThread";
 
 import { predictClose, computeRunningStatus, type HoleData as MatchScoringHoleData, type HoleInput } from "../utils/matchScoring";
 
@@ -1299,21 +1298,6 @@ export default function Match() {
               teamBName={tournament?.teamB?.name}
               marginHistory={match.status?.marginHistory}
             />
-          </ComponentErrorBoundary>
-        )}
-
-        {/* MATCH COMMENTS — reading requires login (comments are gated in the
-            Firestore rules); show a prompt to logged-out visitors on this
-            otherwise-public match page rather than an empty/denied thread. */}
-        {tournament?.commentsEnabled && matchId && (
-          <ComponentErrorBoundary fallback={<div className="card p-4 text-center text-muted-foreground text-sm">Comments unavailable</div>}>
-            {user ? (
-              <CommentThread threadType="match" threadId={matchId} tournamentId={tournament.id} />
-            ) : (
-              <div className="card p-4 text-center text-muted-foreground text-sm">
-                <Link to="/login" className="text-primary underline">Log in</Link> to see and join the conversation.
-              </div>
-            )}
           </ComponentErrorBoundary>
         )}
 

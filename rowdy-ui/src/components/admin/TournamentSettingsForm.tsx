@@ -93,7 +93,8 @@ export default function TournamentSettingsForm({
   const [active, setActive] = useState(!!tournament.active);
   const [openPublicEdits, setOpenPublicEdits] = useState(!!tournament.openPublicEdits);
   const [sportsbookEnabled, setSportsbookEnabled] = useState(!!tournament.sportsbookEnabled);
-  const [commentsEnabled, setCommentsEnabled] = useState(!!tournament.commentsEnabled);
+  // Chat was removed; the stored flag is passed through unchanged on save.
+  const commentsEnabled = !!tournament.commentsEnabled;
   const [hideDraftPool, setHideDraftPool] = useState(!!tournament.hideDraftPool);
   const [rulesOfficialUseGrok, setRulesOfficialUseGrok] = useState(!!tournament.rulesOfficialUseGrok);
   const [test, setTest] = useState(!!tournament.test);
@@ -487,12 +488,6 @@ export default function TournamentSettingsForm({
               description="Peer-to-peer betting."
               checked={sportsbookEnabled}
               onChange={setSportsbookEnabled}
-            />
-            <ToggleRow
-              label="Comments"
-              description="Match threads and sportsbook trash talk."
-              checked={commentsEnabled}
-              onChange={setCommentsEnabled}
             />
             <ToggleRow
               label="Rules Official: use Grok"

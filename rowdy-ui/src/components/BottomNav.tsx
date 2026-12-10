@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import { Home, Users, MessageCircle, DollarSign, Target } from "lucide-react";
+import { Home, Users, DollarSign, Target } from "lucide-react";
 import { ViewTransitionLink } from "./ViewTransitionLink";
 import { useNotifications } from "../contexts/NotificationsContext";
 import { pw } from "../native/picks";
@@ -37,14 +37,6 @@ const TABS: Tab[] = [
     isActive: (p) => p.startsWith("/sportsbook"),
     // Badge bet challenges/accepts (they deep-link to /sportsbook).
     badgePrefix: "/sportsbook",
-  },
-  {
-    to: "/chat",
-    label: "Chat",
-    Icon: MessageCircle,
-    isActive: (p) => p.startsWith("/chat"),
-    // Badge new sportsbook-feed comments/replies (they deep-link to /chat).
-    badgePrefix: "/chat",
   },
 ];
 

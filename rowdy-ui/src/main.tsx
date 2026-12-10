@@ -35,7 +35,6 @@ const Teams = lazyWithRecovery(() => import("./routes/Teams"));
 const DraftPool = lazyWithRecovery(() => import("./routes/DraftPool"));
 const Leaderboard = lazyWithRecovery(() => import("./routes/Leaderboard"));
 const Sportsbook = lazyWithRecovery(() => import("./routes/Sportsbook"));
-const Chat = lazyWithRecovery(() => import("./routes/Chat"));
 const Player = lazyWithRecovery(() => import("./routes/Player"));
 const Login = lazyWithRecovery(() => import("./routes/Login"));
 const History = lazyWithRecovery(() => import("./routes/History"));
@@ -101,7 +100,8 @@ const router = createBrowserRouter(
         { path: "team-draft", element: <TeamDraft /> },
         { path: "leaderboard", element: <Leaderboard /> },
         { path: "sportsbook", element: <RequireAuth><Sportsbook /></RequireAuth> },
-        { path: "chat", element: <RequireAuth><Chat /></RequireAuth> },
+        // Chat was removed (Dec 2026); old notification links land on Home.
+        { path: "chat", element: <Navigate to="/" replace /> },
         { path: "player/:playerId", element: <Player /> },
         { path: "history", element: <History /> },
         { path: "rules-official", element: <RulesOfficial /> },
