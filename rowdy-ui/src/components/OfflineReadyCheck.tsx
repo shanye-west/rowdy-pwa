@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle, Loader2, Circle, AlertTriangle } from "lucide-react";
 import { Modal } from "./Modal";
 import { warmMatchForOffline } from "../utils/offlineWarm";
+import { isNative } from "../native/platform";
 
 type StepState = "pending" | "running" | "ok" | "warn" | "fail";
 
@@ -150,9 +151,11 @@ export function OfflineReadyCheck({
     // legitimately decline, and installed home-screen PWAs are the safest
     // configuration regardless of the reported flag.
     set("storage", { state: "running" });
-    let persisted = false;
+    // The iPhone app's storage belongs to the app and isn't cleared like a
+    // browser's, so there's nothing to request (and the web API may be absent).
+    let persisted = isNative();
     try {
-      if (typeof navigator !== "undefined" && navigator.storage?.persist) {
+      if (!persisted && typeof navigator !== "undefined" && navigator.storage?.persist) {
         persisted = await navigator.storage.persist();
       }
     } catch {

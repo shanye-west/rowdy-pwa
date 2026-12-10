@@ -19,6 +19,9 @@ import { Modal } from "./Modal";
 import { useAuth } from "../contexts/AuthContext";
 import { usePushNotifications, hasOptedOutOfPushPrompt } from "../hooks/usePushNotifications";
 import { isStandalone, pushSupport } from "../messaging";
+import { isNative } from "../native/platform";
+import { RowdyNative } from "../native/standings";
+import { pw } from "../native/picks";
 
 const SNOOZE_KEY = "rowdy:push-prompt-snoozed-until";
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -48,6 +51,17 @@ export function EnableNotificationsPrompt() {
   const [open, setOpen] = useState(false);
   // Ask at most once per app session, whatever the answer.
   const [asked, setAsked] = useState(false);
+  // iPhone app: the iOS permission state comes from the native layer (the web
+  // Notification API doesn't exist in the app's web view). null = not known yet.
+  const [nativeDenied, setNativeDenied] = useState<boolean | null>(isNative() ? null : false);
+  useEffect(() => {
+    if (!isNative()) return;
+    let cancelled = false;
+    RowdyNative.getPush()
+      .then((s) => { if (!cancelled) setNativeDenied(s.permission === "denied"); })
+      .catch(() => { if (!cancelled) setNativeDenied(true); });
+    return () => { cancelled = true; };
+  }, []);
 
   // Never interrupt a scorecard.
   const onScorecard = pathname.startsWith("/match/");
@@ -58,9 +72,9 @@ export function EnableNotificationsPrompt() {
     !busy &&
     !asked &&
     !onScorecard &&
-    isStandalone() &&
+    (isNative() || isStandalone()) &&
     pushSupport() === "ok" &&
-    Notification.permission !== "denied" &&
+    (isNative() ? nativeDenied === false : Notification.permission !== "denied") &&
     !hasOptedOutOfPushPrompt() &&
     !isSnoozed();
 
@@ -94,7 +108,7 @@ export function EnableNotificationsPrompt() {
         </div>
         <h2 className="text-lg font-semibold">Turn on notifications?</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Get an alert for match results, chat messages, and bets. You can pick which ones in Settings anytime.
+          {pw("Get an alert for match results and bets. You can pick which ones in Settings anytime.", "Get alerts for match results, picks and your tee times. You can pick which ones in Settings anytime.")}
         </p>
         <div className="mt-5 flex w-full flex-col gap-2">
           <button
