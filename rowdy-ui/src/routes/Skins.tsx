@@ -22,6 +22,7 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { cn } from "../lib/utils";
+import { prize, pw } from "../native/picks";
 
 function SkinsComponent() {
   const { roundId } = useParams();
@@ -182,13 +183,13 @@ function SkinsComponent() {
                 <Card className="border-border/70 bg-muted/80">
                   <CardContent className="text-center py-6">
                     <div className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                      Total Pot
+                      {pw("Total Pot", "Total Points")}
                     </div>
                     <div className="text-2xl font-semibold text-foreground mt-2">
-                      ${totalPot.toFixed(0)}
+                      {prize(Math.round(totalPot))}
                     </div>
                     <div className="mt-2 text-sm text-muted-foreground">
-                      {skinsWonCount} skin{skinsWonCount !== 1 ? "s" : ""} won • {skinsWonCount > 0 ? `$${valuePerSkin.toFixed(2)} per skin` : "--"}
+                      {skinsWonCount} skin{skinsWonCount !== 1 ? "s" : ""} won • {skinsWonCount > 0 ? `${prize(Math.round(valuePerSkin * 100) / 100)} per skin` : "--"}
                     </div>
                   </CardContent>
                 </Card>
@@ -261,10 +262,10 @@ function SkinsComponent() {
                       </div>
                       <div className="text-right">
                         <div className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                          Earnings
+                          {pw("Earnings", "Points")}
                         </div>
                         <div className="text-lg font-semibold text-emerald-600">
-                          ${earnings.toFixed(2)}
+                          {pw(`$${earnings.toFixed(2)}`, prize(Math.round(earnings * 100) / 100))}
                         </div>
                       </div>
                     </div>

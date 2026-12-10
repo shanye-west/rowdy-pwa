@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, type CSSProperties } from "react";
 import { ScoreNumberPicker } from "./ScoreNumberPicker";
 import { ScoreShapeOverlay } from "./ScoreShapeOverlay";
+import { pw } from "../../native/picks";
 
 /** Props for ScoreInputCell */
 export interface ScoreInputCellProps {
@@ -119,7 +120,7 @@ export const ScoreInputCell = memo(function ScoreInputCell({
         <div className="absolute bottom-0.5 left-0.5 text-[8px] font-bold text-green-600">D</div>
       )}
       {hasSkinWin && !hasDrive && (
-        <div className="absolute top-0.5 left-1 text-[8px] font-bold text-amber-500">$</div>
+        <div className="absolute top-0.5 left-1 text-[8px] font-bold text-amber-500">{pw("$", "S")}</div>
       )}
       {/* Failed-save indicator: visible cue (paired with the red ring + aria-label)
           so sighted users know to tap and retry. */}

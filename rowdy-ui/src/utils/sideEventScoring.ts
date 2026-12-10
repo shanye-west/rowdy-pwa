@@ -10,6 +10,7 @@
  */
 
 import type { SideEventNine, SideEventPayout, SideEventTeamDoc } from "../types";
+import { prize } from "../native/picks";
 
 /** Plausible-score guard, mirroring isValidGross in the match scoring path. */
 const MIN_GROSS = 1;
@@ -183,9 +184,9 @@ export function assignSideEventPayouts(
   return out;
 }
 
-/** "$150" / "$62.50" — money for the podium, trimmed of pointless decimals. */
+/** "$150" / "$62.50" for the podium ("150 pts" in the iPhone app), trimmed of pointless decimals. */
 export function formatMoney(amount: number): string {
-  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+  return prize(amount);
 }
 
 /** "1st" / "2nd" / "T3" */

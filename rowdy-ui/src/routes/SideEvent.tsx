@@ -21,6 +21,7 @@ import { RoundPageSkeleton } from "../components/Skeleton";
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 import { cn } from "../lib/utils";
+import { pw } from "../native/picks";
 
 /** Podium tints, best-first. Emerald/amber/blue literals are the app's canon. */
 const PODIUM_STYLES = [
@@ -180,7 +181,7 @@ function SideEventComponent() {
             trailing={
               (event.payouts?.length ?? 0) > 0 ? (
                 <span className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-                  {event.payouts!.length} paid
+                  {pw(`${event.payouts!.length} paid`, `Top ${event.payouts!.length} score`)}
                 </span>
               ) : undefined
             }
@@ -242,7 +243,7 @@ function SideEventComponent() {
 
         {(event.payouts?.length ?? 0) > 0 && (
           <section className="space-y-3">
-            <SectionLabel>Payouts</SectionLabel>
+            <SectionLabel>{pw("Payouts", "Points")}</SectionLabel>
             <Card className="border-border/80 bg-card/85">
               <CardContent className="space-y-1 py-4">
                 {event.payouts!.map((p) => (
@@ -252,7 +253,7 @@ function SideEventComponent() {
                   </div>
                 ))}
                 <div className="pt-2 text-xs text-muted-foreground">
-                  Tied teams split the money for the places they cover.
+                  {pw("Tied teams split the money for the places they cover.", "Tied teams split the points for the places they cover.")}
                 </div>
               </CardContent>
             </Card>

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./platform", () => ({ isNative: () => true }));
 
 describe("picks mode (native)", async () => {
-  const { stake, picksText, BOOK_NAME } = await import("./picks");
+  const { stake, picksText, prize, BOOK_NAME } = await import("./picks");
 
   it("formats stakes as points", () => {
     expect(stake(20)).toBe("20 pts");
@@ -18,5 +18,11 @@ describe("picks mode (native)", async () => {
     expect(picksText("New bet challenge")).toBe("New pick challenge");
     expect(picksText("Bet locked in")).toBe("Pick locked in");
     expect(picksText("Alex: nice birdie")).toBe("Alex: nice birdie");
+  });
+
+  it("formats prizes as points", () => {
+    expect(prize(150)).toBe("150 pts");
+    expect(prize(62.5)).toBe("62.5 pts");
+    expect(prize(1)).toBe("1 pt");
   });
 });

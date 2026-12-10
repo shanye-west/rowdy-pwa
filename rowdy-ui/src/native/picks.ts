@@ -41,3 +41,15 @@ export function picksText(text: string): string {
     .replace(/\bbet\b/g, "pick")
     .replace(/\bBet\b/g, "Pick");
 }
+
+/**
+ * A prize amount (skins pot, side-event payout): "$150" / "$62.50" on the web,
+ * "150 pts" / "62.5 pts" in the app.
+ */
+export function prize(amount: number): string {
+  if (PICKS_MODE) {
+    const n = Number.isInteger(amount) ? String(amount) : String(Math.round(amount * 100) / 100);
+    return `${n} pt${amount === 1 ? "" : "s"}`;
+  }
+  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+}
