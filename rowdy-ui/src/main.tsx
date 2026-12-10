@@ -39,7 +39,6 @@ const Player = lazyWithRecovery(() => import("./routes/Player"));
 const Login = lazyWithRecovery(() => import("./routes/Login"));
 const History = lazyWithRecovery(() => import("./routes/History"));
 const NotificationSettings = lazyWithRecovery(() => import("./routes/NotificationSettings"));
-const RulesOfficial = lazyWithRecovery(() => import("./routes/RulesOfficial"));
 const Tournament = lazyWithRecovery(() => import("./routes/Tournament"));
 const AdminLayout = lazyWithRecovery(() => import("./routes/admin/AdminLayout"));
 const AdminDashboard = lazyWithRecovery(() => import("./routes/admin/AdminDashboard"));
@@ -104,7 +103,8 @@ const router = createBrowserRouter(
         { path: "chat", element: <Navigate to="/" replace /> },
         { path: "player/:playerId", element: <Player /> },
         { path: "history", element: <History /> },
-        { path: "rules-official", element: <RulesOfficial /> },
+        // Rules Official was removed (Dec 2026); old links land on Home.
+        { path: "rules-official", element: <Navigate to="/" replace /> },
         { path: "settings/notifications", element: <NotificationSettings /> },
         { path: "tournament/:tournamentId", element: <Tournament /> },
         { path: "login", element: <Login /> },

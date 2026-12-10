@@ -16,7 +16,6 @@ import {
   Download,
   Settings,
   Loader2,
-  BookOpen,
   Flag,
   RefreshCw,
 } from "lucide-react";
@@ -50,12 +49,6 @@ import { useToast } from "../contexts/ToastContext";
 import { BUILD_LABEL, hardRefreshToLatest, takeHardRefreshResult } from "../utils/appVersion";
 import { isChristmasPath, rememberPathTheme } from "../utils/themeHint";
 import { Card } from "./ui/card";
-
-// Fallback destination for the "Rules Official" menu link when a tournament has
-// NOT enabled the in-app Grok chat (tournament.rulesOfficialUseGrok). This is the
-// free, shared NotebookLM notebook used for pre-round rules Q&A.
-const RULES_NOTEBOOKLM_URL =
-  "https://notebooklm.google.com/notebook/630e0ae9-191c-44e8-b7e2-8af132884afa";
 
 type LayoutProps = {
   title: string;
@@ -149,14 +142,6 @@ export function LayoutShell({ children }: LayoutShellProps) {
   // denormalized onto the tournament doc by the sideEventOps callables, so this
   // costs no extra reads on any page.
   const sideEvents = (tournamentCtx?.tournament?.sideEvents ?? []).filter((e) => e && !e.hidden);
-  // When true, the Rules Official menu link opens the in-app Grok chat; otherwise
-  // it links out to the free NotebookLM notebook (see RULES_NOTEBOOKLM_URL).
-  // Open to every roster player when the tournament flag is on. Gating on `player`
-  // (signed in AND linked to a roster player) rather than just `user` mirrors the
-  // server-side requirePlayer gate on the askRulesOfficial callable — so anyone who
-  // sees this link can actually use it, and signed-out/unlinked visitors fall back
-  // to the free NotebookLM notebook instead of hitting a dead end.
-  const rulesUseGrok = !!tournamentCtx?.tournament?.rulesOfficialUseGrok && !!player;
   const { isOnline } = useOnlineStatusWithHistory();
   // Global write-queue drain state, surfaced as a reconnect banner below.
   const flushState = useSyncFlush(isOnline);
@@ -414,23 +399,6 @@ export function LayoutShell({ children }: LayoutShellProps) {
                         <History className="h-4 w-4 text-muted-foreground" />
                         History
                       </ViewTransitionLink>
-                    </Button>
-
-                    {/* Rules Official: admin flag picks the backend. Grok (in-app,
-                        paid) is flipped on for live rounds; otherwise the free
-                        NotebookLM notebook so pre-round Q&A doesn't burn API usage. */}
-                    <Button asChild variant="ghost" className="w-full justify-start gap-2 text-foreground hover:bg-muted">
-                      {rulesUseGrok ? (
-                        <ViewTransitionLink to="/rules-official" onClick={closeMenu}>
-                          <BookOpen className="h-4 w-4 text-muted-foreground" />
-                          Rules Official
-                        </ViewTransitionLink>
-                      ) : (
-                        <a href={RULES_NOTEBOOKLM_URL} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
-                          <BookOpen className="h-4 w-4 text-muted-foreground" />
-                          Rules Official
-                        </a>
-                      )}
                     </Button>
 
                     {showInstall && (

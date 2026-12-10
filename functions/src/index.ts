@@ -2306,13 +2306,4 @@ export { registerPushToken, unregisterPushToken, setNotificationPrefs, sendTestP
 // See callables/nativeDeviceOps.ts.
 export { registerNativeDevice, unregisterNativeDevice, reportNativeTokens } from "./callables/nativeDeviceOps.js";
 
-// ============================================================================
-// RULES OFFICIAL (AI, streaming)
-// The in-app AI rules official — a streaming callable that proxies to xAI/Grok
-// with the in-round rules handbook as a cached system prompt.
-// See rulesOfficial/askRulesOfficial.ts.
-// ============================================================================
-
-export { askRulesOfficial } from "./rulesOfficial/askRulesOfficial.js";
-
 export { reportDevice, getDeviceDashboard } from "./callables/deviceOps.js";

@@ -40,6 +40,8 @@
 		B1B2C3D4E5F6071829304B02 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
 		B1B2C3D4E5F6071829304B03 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
 		B1B2C3D4E5F6071829304B05 /* RowdyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */; };
+		CA11C0DE0000000000000001 /* RowdyComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11C0DE0000000000000003 /* RowdyComplication.swift */; };
+		CA11C0DE0000000000000002 /* RowdyWatchWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,6 +58,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 7703F63B5794C290C1D6C4D5;
 			remoteInfo = RowdyWatch;
+		};
+		CA11C0DE000000000000000F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA11C0DE000000000000000B;
+			remoteInfo = RowdyWatchWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -80,6 +89,17 @@
 				71C1D363AC08088391B6E091 /* RowdyWatch.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA11C0DE000000000000000A /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CA11C0DE0000000000000002 /* RowdyWatchWidgets.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -118,6 +138,9 @@
 		B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyShared.swift; sourceTree = "<group>"; };
 		B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyWidgets.swift; sourceTree = "<group>"; };
 		B1B2C3D4E5F6071829304B06 /* RowdyLiveActivity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RowdyLiveActivity.entitlements; sourceTree = "<group>"; };
+		CA11C0DE0000000000000003 /* RowdyComplication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyComplication.swift; sourceTree = "<group>"; };
+		CA11C0DE0000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RowdyWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +173,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				FD5C5CB6108383256682AB99 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA11C0DE0000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -187,6 +217,7 @@
 				82888ED07A45588AB408D3FF /* RowdyNativeTests */,
 				BD6F2ADCF16842B5C2D1534F /* Signing.xcconfig */,
 				3D76DBB4370D4C76A0E6D088 /* RowdyWatch */,
+				CA11C0DE0000000000000006 /* RowdyWatchWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -197,6 +228,7 @@
 				24A0B0C4DEB9468ACD7DA86F /* RowdyLiveActivity.appex */,
 				79236A7936B7C263293B07B0 /* RowdyNativeTests.xctest */,
 				998C3E155750A4B0F2ABF062 /* RowdyWatch.app */,
+				CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -268,6 +300,15 @@
 			name = watchOS;
 			sourceTree = "<group>";
 		};
+		CA11C0DE0000000000000006 /* RowdyWatchWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				CA11C0DE0000000000000003 /* RowdyComplication.swift */,
+				CA11C0DE0000000000000004 /* Info.plist */,
+			);
+			path = RowdyWatchWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -336,15 +377,34 @@
 				29C5E5975A99199E32B56801 /* Sources */,
 				0989089D56FABB4F398F2CB9 /* Frameworks */,
 				C73240299BDFBCCF6CF4C729 /* Resources */,
+				CA11C0DE000000000000000A /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				CA11C0DE0000000000000010 /* PBXTargetDependency */,
 			);
 			name = RowdyWatch;
 			productName = RowdyWatch;
 			productReference = 998C3E155750A4B0F2ABF062 /* RowdyWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		CA11C0DE000000000000000B /* RowdyWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA11C0DE000000000000000C /* Build configuration list for PBXNativeTarget "RowdyWatchWidgets" */;
+			buildPhases = (
+				CA11C0DE0000000000000007 /* Sources */,
+				CA11C0DE0000000000000008 /* Frameworks */,
+				CA11C0DE0000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RowdyWatchWidgets;
+			productName = RowdyWatchWidgets;
+			productReference = CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -382,6 +442,7 @@
 				47BFCB251F44CD7819489686 /* RowdyLiveActivity */,
 				705BDAFF26BDDFB6DC655737 /* RowdyNativeTests */,
 				7703F63B5794C290C1D6C4D5 /* RowdyWatch */,
+				CA11C0DE000000000000000B /* RowdyWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -421,6 +482,13 @@
 			files = (
 				8FB0BC8F3B89BA15BB1E4FCA /* Assets.xcassets in Resources */,
 				A1B2C3D4E5F6071829304A03 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA11C0DE0000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -473,6 +541,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CA11C0DE0000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA11C0DE0000000000000001 /* RowdyComplication.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -487,6 +563,12 @@
 			name = RowdyWatch;
 			target = 7703F63B5794C290C1D6C4D5 /* RowdyWatch */;
 			targetProxy = FE3CE45CFAB281E8C411BE12 /* PBXContainerItemProxy */;
+		};
+		CA11C0DE0000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = RowdyWatchWidgets;
+			target = CA11C0DE000000000000000B /* RowdyWatchWidgets */;
+			targetProxy = CA11C0DE000000000000000F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -789,6 +871,47 @@
 			};
 			name = Debug;
 		};
+		CA11C0DE000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RowdyWatchWidgets/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp.complication;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		CA11C0DE000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RowdyWatchWidgets/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp.complication;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -833,6 +956,15 @@
 			buildConfigurations = (
 				5DE273D76312013CAEB4B7C8 /* Release */,
 				E50FFFFADCF7CD4AECD389E6 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CA11C0DE000000000000000C /* Build configuration list for PBXNativeTarget "RowdyWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA11C0DE000000000000000D /* Release */,
+				CA11C0DE000000000000000E /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

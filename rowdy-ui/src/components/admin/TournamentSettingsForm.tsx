@@ -96,7 +96,6 @@ export default function TournamentSettingsForm({
   // Chat was removed; the stored flag is passed through unchanged on save.
   const commentsEnabled = !!tournament.commentsEnabled;
   const [hideDraftPool, setHideDraftPool] = useState(!!tournament.hideDraftPool);
-  const [rulesOfficialUseGrok, setRulesOfficialUseGrok] = useState(!!tournament.rulesOfficialUseGrok);
   const [test, setTest] = useState(!!tournament.test);
   const [timeZone, setTimeZone] = useState(tournament.timeZone || DEFAULT_VENUE_TIME_ZONE);
   const [totalPointsAvailable, setTotalPointsAvailable] = useState(
@@ -224,7 +223,6 @@ export default function TournamentSettingsForm({
       sportsbookEnabled,
       commentsEnabled,
       hideDraftPool,
-      rulesOfficialUseGrok,
       test,
       timeZone,
       tiebreakerWinner: tiebreakerWinner === "" ? null : tiebreakerWinner,
@@ -488,12 +486,6 @@ export default function TournamentSettingsForm({
               description="Peer-to-peer betting."
               checked={sportsbookEnabled}
               onChange={setSportsbookEnabled}
-            />
-            <ToggleRow
-              label="Rules Official: use Grok"
-              description="On = the in-app AI for live rounds. Off = the free NotebookLM link."
-              checked={rulesOfficialUseGrok}
-              onChange={setRulesOfficialUseGrok}
             />
             {hasDraftPool && (
               <ToggleRow

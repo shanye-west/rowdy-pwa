@@ -54,7 +54,6 @@ export interface TournamentUpdates {
   test?: boolean;
   archived?: boolean;
   hideDraftPool?: boolean;
-  rulesOfficialUseGrok?: boolean;
   // IANA venue timezone for tee times (e.g. "America/Los_Angeles"); null reverts
   // to the default, US Eastern.
   timeZone?: string | null;

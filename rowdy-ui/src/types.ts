@@ -191,11 +191,6 @@ export type TournamentDoc = {
   // wall-clock strings in this zone; it decides the instant betting closes.
   // Absent = US Eastern (EVENT_TIME_ZONE).
   timeZone?: string;
-  // Controls where the "Rules Official" menu link goes. When true, it opens the
-  // in-app AI Rules Official (the paid Grok chat) — flip this on for live rounds
-  // so real API usage is reserved for legitimate in-round questions. When false
-  // or absent (the default), it links out to the free NotebookLM notebook.
-  rulesOfficialUseGrok?: boolean;
   // Players who get a personal pairing-planning board without being a captain,
   // co-captain or admin — the hand-picked list of people who help plan.
   planAccessPlayerIds?: string[];

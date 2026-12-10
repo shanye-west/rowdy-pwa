@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import WidgetKit
 
 final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     @Published var snapshot: WatchSnapshot?
@@ -26,6 +27,8 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 UserDefaults.standard.set(data, forKey: self.key)
                 self.message = "Last saved on iPhone. Open Rowdy Cup there for fresh scores."
             }
+            // New scores from the phone: let the watch-face complication refetch now.
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
     func refresh() {
