@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { alertPayload, isDeadToken, liveActivityPayload, type LiveActivitySnapshot } from "./apns.js";
-import { matchActivityState, matchStatusChanged, shouldAutoStart, shouldAutoStartMatch } from "./nativePush.js";
+import { holeResults, liveCupScore, matchActivityState, matchStatusChanged, nextHoleInfo, shouldAutoStart, shouldAutoStartMatch } from "./nativePush.js";
 import { hashSecret, secretMatches } from "../callables/nativeDeviceOps.js";
 
 const snapshot: LiveActivitySnapshot = {
@@ -113,5 +113,30 @@ describe("my-match Live Activity", () => {
     expect(shouldAutoStartMatch({ ...d, liveActivityMatches: { m1: true } }, "m1", false)).toBe(false);
     expect(shouldAutoStartMatch({ ...d, matchPushToStartToken: null }, "m1", false)).toBe(false);
     expect(shouldAutoStartMatch({ ...d, liveActivitiesEnabled: false }, "m1", false)).toBe(false);
+  });
+});
+
+describe("my-match Live Activity extras", () => {
+  it("turns the running margin into per-hole results", () => {
+    expect(holeResults([1, 1, 0, -1, -1, 0])).toBe("AHBBHA");
+    expect(holeResults(undefined)).toBe("");
+    expect(holeResults([])).toBe("");
+  });
+  it("gives the next hole and its par until the match is over", () => {
+    const holes = Array.from({ length: 18 }, (_, i) => ({ number: i + 1, par: i === 9 ? 5 : 4 }));
+    expect(nextHoleInfo(9, false, holes)).toEqual({ nextHole: 10, nextPar: 5 });
+    expect(nextHoleInfo(0, false, holes)).toEqual({ nextHole: 1, nextPar: 4 });
+    expect(nextHoleInfo(14, true, holes)).toEqual({ nextHole: null, nextPar: null });
+    expect(nextHoleInfo(18, false, holes)).toEqual({ nextHole: null, nextPar: null });
+    expect(nextHoleInfo(3, false, undefined)).toEqual({ nextHole: 4, nextPar: null });
+  });
+  it("sums the live Cup score like the Home standings", () => {
+    const other = [{ teamAConfirmed: 2, teamBConfirmed: 0 }, { teamAPending: 0.5, teamBPending: 1.5 }];
+    const current = [
+      { status: { closed: true, thru: 16 }, result: { winner: "teamB" } },
+      { status: { closed: false, thru: 4 }, result: { winner: "AS" } },
+      { status: { closed: false, thru: 0 }, result: { winner: "AS" } }, // not started: no points
+    ];
+    expect(liveCupScore(other, current, 1)).toEqual({ cupA: 3, cupB: 3 });
   });
 });

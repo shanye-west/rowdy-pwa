@@ -268,6 +268,17 @@ export interface MatchActivityState {
   winner: "teamA" | "teamB" | "AS" | null;
   /** Epoch milliseconds. */
   updatedAt: number;
+  // ---- Optional extras (1.1+). Older app builds ignore unknown keys; newer
+  // builds treat every one of these as optional. ----
+  /** One char per played hole, from team A's side: "A" won, "B" won, "H" halved. */
+  holes?: string;
+  /** The next hole to play (1–18), or null when finished / unknown. */
+  nextHole?: number | null;
+  /** Par of nextHole, or null when unknown. */
+  nextPar?: number | null;
+  /** Live Cup score (confirmed + in-progress), same as the Home standings. */
+  cupA?: number;
+  cupB?: number;
 }
 
 /** Mirrors Swift RowdyMatchAttributes (static for the life of the activity). */
@@ -311,6 +322,99 @@ export function matchActivityState(
     winner: winner === "teamA" || winner === "teamB" || winner === "AS" ? winner : null,
     updatedAt,
   };
+}
+
+/** Pure: per-hole results from the running margin (positive = team A up). */
+export function holeResults(marginHistory: unknown): string {
+  if (!Array.isArray(marginHistory)) return "";
+  let prev = 0;
+  let out = "";
+  for (const raw of marginHistory.slice(0, 18)) {
+    const m = Number(raw);
+    if (!Number.isFinite(m)) break;
+    out += m > prev ? "A" : m < prev ? "B" : "H";
+    prev = m;
+  }
+  return out;
+}
+
+/** Pure: next hole + its par, or nulls once the match is over. */
+export function nextHoleInfo(
+  thru: number,
+  closed: boolean,
+  courseHoles: unknown
+): { nextHole: number | null; nextPar: number | null } {
+  if (closed || thru >= 18) return { nextHole: null, nextPar: null };
+  const nextHole = Math.max(0, thru) + 1;
+  const hole = Array.isArray(courseHoles)
+    ? (courseHoles as { number?: unknown; par?: unknown }[]).find((h) => Number(h?.number) === nextHole) ??
+      (courseHoles as { par?: unknown }[])[nextHole - 1]
+    : undefined;
+  const par = Number(hole?.par);
+  return { nextHole, nextPar: Number.isFinite(par) && par > 0 ? par : null };
+}
+
+type PointTotalsLike = { teamAConfirmed?: number; teamBConfirmed?: number; teamAPending?: number; teamBPending?: number };
+type MatchPointsLike = { status?: { closed?: unknown; thru?: unknown }; result?: { winner?: unknown } };
+
+/**
+ * Pure: live Cup score (confirmed + pending), mirroring computeRoundTotals.
+ * Other rounds use their stored pointTotals; the current round is recomputed
+ * from its matches, because computeRoundTotals runs off the same score write in
+ * parallel and its stored totals may not include this match yet.
+ */
+export function liveCupScore(
+  otherRounds: PointTotalsLike[],
+  currentRoundMatches: MatchPointsLike[],
+  currentRoundPointsValue: number
+): { cupA: number; cupB: number } {
+  let a = 0, b = 0;
+  for (const pt of otherRounds) {
+    a += (pt.teamAConfirmed ?? 0) + (pt.teamAPending ?? 0);
+    b += (pt.teamBConfirmed ?? 0) + (pt.teamBPending ?? 0);
+  }
+  const pv = currentRoundPointsValue;
+  for (const m of currentRoundMatches) {
+    const counts = m.status?.closed === true || (Number(m.status?.thru) || 0) > 0;
+    if (!counts) continue;
+    const w = m.result?.winner;
+    a += w === "teamA" ? pv : w === "AS" ? pv / 2 : 0;
+    b += w === "teamB" ? pv : w === "AS" ? pv / 2 : 0;
+  }
+  return { cupA: a, cupB: b };
+}
+
+/** Best-effort extras for the activity; any failure just leaves them out. */
+async function matchActivityExtras(
+  matchId: string,
+  match: Record<string, unknown>,
+  state: MatchActivityState
+): Promise<Partial<MatchActivityState>> {
+  const status = match.status as { marginHistory?: unknown } | undefined;
+  const extras: Partial<MatchActivityState> = { holes: holeResults(status?.marginHistory) };
+  try {
+    const roundId = typeof match.roundId === "string" ? match.roundId : "";
+    const tournamentId = typeof match.tournamentId === "string" ? match.tournamentId : "";
+    if (!roundId) return extras;
+    const round = (await db().collection("rounds").doc(roundId).get()).data() ?? {};
+    const courseId = typeof round.courseId === "string" ? round.courseId : "";
+    const [course, roundsSnap, matchesSnap] = await Promise.all([
+      courseId ? db().collection("courses").doc(courseId).get() : null,
+      tournamentId ? db().collection("rounds").where("tournamentId", "==", tournamentId).get() : null,
+      db().collection("matches").where("roundId", "==", roundId).get(),
+    ]);
+    Object.assign(extras, nextHoleInfo(state.thru, state.closed, course?.data()?.holes));
+    if (roundsSnap) {
+      const others = roundsSnap.docs.filter((d) => d.id !== roundId).map((d) => (d.data().pointTotals ?? {}) as PointTotalsLike);
+      // Use the triggering write for this match; the query may predate it.
+      const current = matchesSnap.docs.map((d) => (d.id === matchId ? match : d.data()) as MatchPointsLike);
+      if (!matchesSnap.docs.some((d) => d.id === matchId)) current.push(match as MatchPointsLike);
+      Object.assign(extras, liveCupScore(others, current, Number(round.pointsValue) || 1));
+    }
+  } catch (err) {
+    logger.warn("match activity extras failed", { matchId, error: err instanceof Error ? err.message : String(err) });
+  }
+  return extras;
 }
 
 /** Pure: did anything the activity shows change? (Holes-only writes don't.) */
@@ -358,14 +462,24 @@ export async function pushMatchLiveActivities(input: {
     const status = match.status as MatchStatusLike | undefined;
     if (!matchStatusChanged(input.beforeStatus, status)) return;
     const winner = (match.result as { winner?: unknown } | undefined)?.winner;
-    const state = matchActivityState(status, winner, Date.now());
+    const state: MatchActivityState = matchActivityState(status, winner, Date.now());
     const now = Math.floor(Date.now() / 1000);
     const leaderChanged = (input.beforeStatus?.leader ?? null) !== state.leader;
+
+    // Extras need a few reads, so fetch them only once something will be sent.
+    let extrasLoaded = false;
+    const withExtras = async () => {
+      if (!extrasLoaded) {
+        Object.assign(state, await matchActivityExtras(matchId, match, state));
+        extrasLoaded = true;
+      }
+    };
 
     // 1. Update or end running activities for this match.
     const running = await db().collection(LIVE_ACTIVITIES).where("matchId", "==", matchId).get();
     const live = running.docs.filter((d) => typeof d.data().token === "string" && isApnsEnv(d.data().env));
     if (live.length > 0) {
+      await withExtras();
       const aps: Record<string, unknown> = {
         timestamp: now,
         event: state.closed ? "end" : "update",
@@ -408,6 +522,7 @@ export async function pushMatchLiveActivities(input: {
       shouldAutoStartMatch(d.data() as DeviceDoc, matchId, withActivity.has(d.id))
     );
     if (devices.length === 0) return;
+    await withExtras();
 
     // Static attributes: names, colors, title.
     const tournamentId = typeof match.tournamentId === "string" ? match.tournamentId : "";

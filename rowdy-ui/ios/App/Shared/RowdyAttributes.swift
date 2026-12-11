@@ -38,6 +38,12 @@ struct RowdyMatchAttributes: ActivityAttributes {
         let closed: Bool
         let winner: String?      // "teamA" | "teamB" | "AS" | nil
         let updatedAt: Double    // epoch ms
+        // Optional extras (server 2026-12-11+); absent from older pushes.
+        let holes: String?       // one char per played hole, team A's side: "A" | "B" | "H"
+        let nextHole: Int?
+        let nextPar: Int?
+        let cupA: Double?        // live Cup score (confirmed + in progress)
+        let cupB: Double?
     }
     let matchId: String
     let tournamentId: String

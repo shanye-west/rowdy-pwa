@@ -257,39 +257,140 @@ struct RowdyScoreWidget: Widget {
 
 // MARK: - "My match" Live Activity
 
-private struct MatchActivityView: View {
-    let attributes: RowdyMatchAttributes
-    let state: RowdyMatchAttributes.ContentState
+/// Everything the match activity shows, from the viewer's side.
+private struct MatchModel {
+    let a: RowdyMatchAttributes
+    let s: RowdyMatchAttributes.ContentState
 
-    private var mine: (name: String, players: String, color: Color) {
-        attributes.myTeam == "teamA"
-            ? (attributes.teamAName, attributes.teamAPlayers, Color(rowdyHex: attributes.colorA) ?? .white)
-            : (attributes.teamBName, attributes.teamBPlayers, Color(rowdyHex: attributes.colorB) ?? .white)
+    var isMineA: Bool { a.myTeam == "teamA" }
+    var myColor: Color { (isMineA ? Color(rowdyHex: a.colorA) : Color(rowdyHex: a.colorB)) ?? .white }
+    var theirColor: Color { (isMineA ? Color(rowdyHex: a.colorB) : Color(rowdyHex: a.colorA)) ?? .gray }
+    var myPlayers: String { isMineA ? a.teamAPlayers : a.teamBPlayers }
+    var theirPlayers: String { isMineA ? a.teamBPlayers : a.teamAPlayers }
+    var myTeamName: String { isMineA ? a.teamAName : a.teamBName }
+    var theirTeamName: String { isMineA ? a.teamBName : a.teamAName }
+
+    var leading: Bool? {
+        guard let leader = s.leader, s.margin > 0 else { return nil }
+        return leader == a.myTeam
     }
-    private var theirs: String { attributes.myTeam == "teamA" ? attributes.teamBPlayers : attributes.teamAPlayers }
-    var line: String {
-        MatchText.line(leader: state.leader, margin: state.margin, thru: state.thru, closed: state.closed,
-                       winner: state.winner, myTeam: attributes.myTeam) ?? "Not started"
-    }
+    /// Green when up / won, red when down / lost, white when level.
     var tint: Color {
-        guard let leader = state.leader, state.margin > 0 else { return .white }
-        return leader == attributes.myTeam ? .green : .red
+        if s.closed {
+            guard let w = s.winner, w != "AS" else { return .white }
+            return w == a.myTeam ? .green : .red
+        }
+        guard let up = leading else { return .white }
+        return up ? .green : .red
     }
+
+    /// "3&2", "1 UP" — the closing margin for a finished match.
+    private var result: String { s.thru >= 18 ? "\(s.margin) UP" : "\(s.margin)&\(18 - s.thru)" }
+
+    /// Big status: "2 UP", "3 DN", "AS", "WON 3&2", "LOST 1 UP", "HALVED".
+    var status: String {
+        if s.closed {
+            guard let w = s.winner else { return "FINAL" }
+            if w == "AS" { return "HALVED" }
+            return (w == a.myTeam ? "WON " : "LOST ") + result
+        }
+        guard s.thru > 0 else { return "AS" }
+        guard let up = leading else { return "AS" }
+        return "\(s.margin) \(up ? "UP" : "DN")"
+    }
+    /// Minimal bubble: "2UP", "3DN", "AS", "W", "L", "½".
+    var tiny: String {
+        if s.closed {
+            guard let w = s.winner else { return "F" }
+            return w == "AS" ? "½" : (w == a.myTeam ? "W" : "L")
+        }
+        guard let up = leading else { return "AS" }
+        return "\(s.margin)\(up ? "UP" : "DN")"
+    }
+    /// "Thru 9", "Final", "Not started".
+    var progress: String {
+        if s.closed { return s.thru >= 18 ? "Final" : "Final · \(s.thru)" }
+        return s.thru > 0 ? "Thru \(s.thru)" : "Not started"
+    }
+    var dormie: Bool { s.dormie && !s.closed }
+
+    var nextLine: String? {
+        guard !s.closed, let hole = s.nextHole else { return nil }
+        if let par = s.nextPar { return "Next: #\(hole) · Par \(par)" }
+        return "Next: #\(hole)"
+    }
+    var cupLine: String? {
+        guard let ca = s.cupA, let cb = s.cupB else { return nil }
+        let mine = isMineA ? ca : cb, theirs = isMineA ? cb : ca
+        return "Cup: \(myTeamName) \(pts(mine))–\(pts(theirs))"
+    }
+    private func pts(_ v: Double) -> String {
+        v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
+    }
+
+    /// 18 slots from the viewer's side: true won, false lost, nil halved; unplayed = absent.
+    var holeMarks: [Bool??] {
+        let chars = Array(s.holes ?? "")
+        return (0..<18).map { i -> Bool?? in
+            guard i < chars.count else { return .none }
+            switch chars[i] {
+            case "A": return .some(isMineA)
+            case "B": return .some(!isMineA)
+            default: return .some(nil)
+            }
+        }
+    }
+    var hasHoles: Bool { !(s.holes ?? "").isEmpty }
+}
+
+/// 18 dots: green won, red lost, grey halved, outline still to play.
+private struct HoleDots: View {
+    let marks: [Bool??]
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<marks.count, id: \.self) { i in
+                Group {
+                    switch marks[i] {
+                    case .none: Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1)
+                    case .some(.some(true)): Circle().fill(.green)
+                    case .some(.some(false)): Circle().fill(.red)
+                    case .some(.none): Circle().fill(.white.opacity(0.45))
+                    }
+                }
+                .frame(width: 8, height: 8)
+                .padding(.leading, i == 9 ? 4 : 0) // gap between the nines
+            }
+        }
+    }
+}
+
+/// Lock Screen / banner layout.
+private struct MatchActivityView: View {
+    let m: MatchModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(attributes.title).font(.caption).bold().opacity(0.8)
+                Text(m.a.title).font(.caption).bold().opacity(0.8)
                 Spacer()
-                if state.dormie && !state.closed { Text("DORMIE").font(.caption2).bold() }
+                if m.dormie { Text("DORMIE").font(.caption2).bold().foregroundStyle(.orange) }
+                Text(m.progress).font(.caption).bold().opacity(0.8)
             }
             HStack(alignment: .firstTextBaseline) {
-                RoundedRectangle(cornerRadius: 2).fill(mine.color).frame(width: 4, height: 18)
-                Text(mine.players).font(.subheadline).bold().lineLimit(1)
+                RoundedRectangle(cornerRadius: 2).fill(m.myColor).frame(width: 4, height: 18)
+                Text(m.myPlayers).font(.subheadline).bold().lineLimit(1)
                 Spacer(minLength: 8)
-                Text(line).font(.title3).bold().foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
+                Text(m.status).font(.title3).bold().foregroundStyle(m.tint).lineLimit(1).minimumScaleFactor(0.7)
             }
-            Text("vs \(theirs)").font(.caption).lineLimit(1).opacity(0.85)
+            HStack(alignment: .firstTextBaseline) {
+                RoundedRectangle(cornerRadius: 2).fill(m.theirColor).frame(width: 4, height: 14)
+                Text("vs \(m.theirPlayers)").font(.caption).lineLimit(1).opacity(0.85)
+            }
+            if m.hasHoles { HoleDots(marks: m.holeMarks).padding(.top, 2) }
+            let footer = [m.nextLine, m.cupLine].compactMap { $0 }
+            if !footer.isEmpty {
+                Text(footer.joined(separator: "   ")).font(.caption2).opacity(0.75).lineLimit(1).minimumScaleFactor(0.8)
+            }
         }
         .padding()
     }
@@ -298,29 +399,67 @@ private struct MatchActivityView: View {
 struct RowdyMatchLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RowdyMatchAttributes.self) { context in
-            MatchActivityView(attributes: context.attributes, state: context.state)
+            MatchActivityView(m: MatchModel(a: context.attributes, s: context.state))
                 .activityBackgroundTint(navy)
                 .activitySystemActionForegroundColor(.white)
                 .foregroundStyle(.white)
                 .widgetURL(URL(string: "rowdycup://match/\(context.attributes.matchId)"))
         } dynamicIsland: { context in
-            let view = MatchActivityView(attributes: context.attributes, state: context.state)
+            let m = MatchModel(a: context.attributes, s: context.state)
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.center) { view }
+                DynamicIslandExpandedRegion(.leading) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Circle().fill(m.myColor).frame(width: 8, height: 8)
+                            Text(m.myPlayers).font(.caption).bold().lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        Text(m.myTeamName).font(.caption2).opacity(0.7).lineLimit(1)
+                    }
+                    .padding(.leading, 4)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(m.theirPlayers).font(.caption).bold().lineLimit(1).minimumScaleFactor(0.7)
+                            Circle().fill(m.theirColor).frame(width: 8, height: 8)
+                        }
+                        Text(m.theirTeamName).font(.caption2).opacity(0.7).lineLimit(1)
+                    }
+                    .padding(.trailing, 4)
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    VStack(spacing: 0) {
+                        Text(m.status).font(.title2).bold().foregroundStyle(m.tint)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        if m.dormie { Text("DORMIE").font(.caption2).bold().foregroundStyle(.orange) }
+                    }
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(spacing: 6) {
+                        if m.hasHoles { HoleDots(marks: m.holeMarks) }
+                        Text(([m.progress, m.a.title, m.nextLine].compactMap { $0 }).joined(separator: " · "))
+                            .font(.caption2).opacity(0.8).lineLimit(1).minimumScaleFactor(0.7)
+                        if let cup = m.cupLine {
+                            Text(cup).font(.caption2).bold().opacity(0.8).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                    }
+                }
             } compactLeading: {
-                Text(context.state.thru > 0 ? "\(context.state.thru)" : "–").font(.caption).monospacedDigit()
+                HStack(spacing: 3) {
+                    Image(systemName: "flag.fill").font(.caption2).foregroundStyle(m.myColor)
+                    Text(m.s.closed ? "Final" : (m.s.thru > 0 ? "Thru \(m.s.thru)" : "Tee"))
+                        .font(.caption2).bold().monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
             } compactTrailing: {
-                Text(compactScore(context.attributes, context.state)).bold().foregroundStyle(view.tint)
+                Text(m.s.closed ? m.tiny == "½" ? "HALVED" : (m.tiny == "W" ? "WON" : "LOST") : m.status)
+                    .font(.caption).bold().foregroundStyle(m.tint)
+                    .lineLimit(1).minimumScaleFactor(0.6)
             } minimal: {
-                Text(compactScore(context.attributes, context.state)).font(.caption2).bold().foregroundStyle(view.tint)
+                Text(m.tiny).font(.caption2).bold().foregroundStyle(m.tint)
+                    .lineLimit(1).minimumScaleFactor(0.5)
             }
             .widgetURL(URL(string: "rowdycup://match/\(context.attributes.matchId)"))
         }
-    }
-
-    private func compactScore(_ a: RowdyMatchAttributes, _ s: RowdyMatchAttributes.ContentState) -> String {
-        if s.closed { return s.winner == "AS" ? "AS" : (s.winner == a.myTeam ? "W" : "L") }
-        guard let leader = s.leader, s.margin > 0 else { return "AS" }
-        return leader == a.myTeam ? "+\(s.margin)" : "−\(s.margin)"
     }
 }
