@@ -117,6 +117,10 @@ export type PlayerDoc = {
   displayName?: string;
   authUid?: string;       // Firebase Auth UID (set after account setup); the query key for authUid==uid lookups
   isAdmin?: boolean;      // Admin access flag
+  // Tester account: when set, this signed-in user's app treats THIS tournament
+  // as the main ("active") one instead of the real active tournament. Everyone
+  // else is unaffected. Set by hand (console/script) on the test account's doc.
+  testTournamentId?: string;
   // NOTE: `email` and `scoutingNotes` are PII and NO LONGER live on this
   // world-readable doc. They're stored in the server-only players/{id}/private
   // subcollection and fetched (admin-only) via the getPlayerPrivate callable —

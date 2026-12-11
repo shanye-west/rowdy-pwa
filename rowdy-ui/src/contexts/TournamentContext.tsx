@@ -15,6 +15,7 @@ import { rosterPlayerIds } from "../utils/roster";
 import { FIRESTORE_IN_QUERY_LIMIT } from "../constants";
 import { useResolvedLoading } from "../hooks/useResolvedLoading";
 import { getDocsByIdCacheFirst } from "../utils/firestoreReads";
+import { useAuth } from "./AuthContext";
 
 export type PlayerLookup = Record<string, PlayerDoc>;
 
@@ -133,7 +134,13 @@ interface TournamentProviderProps {
   tournamentId?: string;
 }
 
-export function TournamentProvider({ children, tournamentId }: TournamentProviderProps) {
+export function TournamentProvider({ children, tournamentId: explicitTournamentId }: TournamentProviderProps) {
+  // A tester account (player.testTournamentId) sees its test tournament as the
+  // main one; every other user gets the real active tournament. Normal users
+  // never wait on auth for this — the active query starts immediately, and a
+  // tester's view switches over once their player doc resolves.
+  const { player } = useAuth();
+  const tournamentId = explicitTournamentId ?? player?.testTournamentId ?? undefined;
   const [tournament, setTournament] = useState<TournamentDoc | null>(null);
   const [rawLoading, setRawLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
