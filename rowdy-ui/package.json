@@ -13,6 +13,7 @@
     "build:native": "tsc -b && vite build --mode native",
     "native:sync": "npm run build:native && cap sync ios",
     "native:open": "cap open ios",
+    "ios:device": "bash scripts/ios-device.sh",
     "capacitor:sync:after": "node scripts/native-after-sync.mjs"
   },
   "dependencies": {
