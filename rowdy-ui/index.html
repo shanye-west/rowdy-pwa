@@ -7,6 +7,16 @@
     <meta name="theme-color" content="#132448" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Rowdy Cup</title>
+    <!-- The branded #native-splash is for app launch only. sessionStorage
+         survives location.reload() but starts empty in a newly launched app,
+         so a set flag means this load is a reload: hide the splash and let
+         the themed .boot-splash show instead. -->
+    <script>
+      try {
+        if (sessionStorage.getItem("rowdy:launched")) document.documentElement.classList.add("app-reload");
+        else sessionStorage.setItem("rowdy:launched", "1");
+      } catch (e) {}
+    </script>
     <!-- Native splash logo (see #native-splash); harmless on the web. -->
     <link rel="preload" as="image" href="/images/rowdycup-logo-light.svg" type="image/svg+xml" />
 
@@ -97,6 +107,8 @@
         margin: -120px 0 0 -110px;
         transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
       }
+      /* Reloads (pull-to-refresh, update, retry) skip it: see the head script. */
+      html.app-reload #native-splash { display: none; }
       #native-splash.is-leaving { opacity: 0; pointer-events: none; }
       #native-splash.is-leaving img { transform: scale(1.08); }
       @media (prefers-reduced-motion: reduce) {

@@ -199,7 +199,7 @@ if (typeof navigator !== "undefined" && navigator.storage?.persist) {
   void navigator.storage.persist().catch(() => {});
 }
 
-// iPhone app: keep the branded splash (#native-splash in index.html) up for
+// iPhone app launch: keep the branded splash (#native-splash in index.html) up for
 // at least SPLASH_MIN_MS after the web view starts, even if the app is
 // already rendered underneath, then fade it out. performance.now() counts from
 // the web view's navigation start; the native launch screen shows before that.
@@ -208,6 +208,8 @@ function dismissNativeSplash() {
   const el = document.getElementById("native-splash");
   if (!el) return;
   const remove = () => el.remove();
+  // Reload, not launch: index.html already hid it, so no hold.
+  if (document.documentElement.classList.contains("app-reload")) return remove();
   window.setTimeout(() => {
     el.classList.add("is-leaving");
     el.addEventListener("transitionend", remove, { once: true });
