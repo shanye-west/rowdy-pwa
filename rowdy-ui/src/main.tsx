@@ -199,6 +199,22 @@ if (typeof navigator !== "undefined" && navigator.storage?.persist) {
   void navigator.storage.persist().catch(() => {});
 }
 
+// iPhone app: keep the branded splash (#native-splash in index.html) up for
+// at least SPLASH_MIN_MS after the web view starts, even if the app is
+// already rendered underneath, then fade it out. performance.now() counts from
+// the web view's navigation start; the native launch screen shows before that.
+const SPLASH_MIN_MS = 1000;
+function dismissNativeSplash() {
+  const el = document.getElementById("native-splash");
+  if (!el) return;
+  const remove = () => el.remove();
+  window.setTimeout(() => {
+    el.classList.add("is-leaving");
+    el.addEventListener("transitionend", remove, { once: true });
+    window.setTimeout(remove, 1000); // in case transitionend never fires
+  }, Math.max(0, SPLASH_MIN_MS - performance.now()));
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AuthProvider>
@@ -214,3 +230,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </AuthProvider>
   </React.StrictMode>
 );
+
+if (isNative()) dismissNativeSplash();
+else document.getElementById("native-splash")?.remove();

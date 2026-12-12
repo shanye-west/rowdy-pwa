@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-build="%MODE%">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/images/rowdycup-logo.svg" />
@@ -7,6 +7,8 @@
     <meta name="theme-color" content="#132448" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Rowdy Cup</title>
+    <!-- Native splash logo (see #native-splash); harmless on the web. -->
+    <link rel="preload" as="image" href="/images/rowdycup-logo-light.svg" type="image/svg+xml" />
 
     <!-- Preconnect to Firebase origins for faster initial load -->
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
@@ -68,6 +70,38 @@
       @media (prefers-reduced-motion: reduce) {
         .boot-splash-spinner { animation: none; }
       }
+
+      /* iPhone app only (Vite --mode native sets data-build). A copy of the
+         native launch screen (ios/App/App/Base.lproj/LaunchScreen.storyboard):
+         same gradient, same white-letter logo, 220x240pt, centred on the full
+         screen, so the hand-off from the launch screen is invisible. main.tsx
+         holds it for at least SPLASH_MIN_MS, then fades it out. Always navy,
+         even for Christmas Classic: the storyboard can't know the theme.
+         The launch PNGs are rendered from this gradient; change one, change
+         the other. */
+      #native-splash { display: none; }
+      html[data-build="native"] #native-splash {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        background: radial-gradient(90% 60% at 50% 46%, #22417d 0%, #132448 60%, #0a1530 100%);
+        transition: opacity 0.45s ease;
+      }
+      #native-splash img {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 220px;
+        height: 240px;
+        margin: -120px 0 0 -110px;
+        transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      #native-splash.is-leaving { opacity: 0; pointer-events: none; }
+      #native-splash.is-leaving img { transform: scale(1.08); }
+      @media (prefers-reduced-motion: reduce) {
+        #native-splash.is-leaving img { transform: none; }
+      }
     </style>
   </head>
   <body>
@@ -84,6 +118,17 @@
           if (tc) tc.setAttribute("content", "#00863c");
         }
       } catch (e) {}
+    </script>
+    <div id="native-splash" aria-hidden="true">
+      <img src="/images/rowdycup-logo-light.svg" alt="" />
+    </div>
+    <script>
+      // Failsafe: never leave the native splash over the app if main.tsx
+      // fails to load (main.tsx normally removes it after ~1 s).
+      setTimeout(function () {
+        var el = document.getElementById("native-splash");
+        if (el) el.remove();
+      }, 8000);
     </script>
     <div id="root">
       <div class="boot-splash" aria-hidden="true">
