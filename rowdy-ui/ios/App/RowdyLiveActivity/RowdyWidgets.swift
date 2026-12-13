@@ -364,6 +364,35 @@ private struct HoleDots: View {
     }
 }
 
+/// Dynamic Island compact-leading: a ring in the viewer's team color that fills
+/// as the round goes (thru / 18), holes played inside; a check once it's final.
+private struct ProgressRing: View {
+    let thru: Int
+    let closed: Bool
+    let color: Color
+
+    var body: some View {
+        let fraction = closed ? 1 : min(max(Double(thru) / 18, 0), 1)
+        ZStack {
+            Circle().stroke(color.opacity(0.25), lineWidth: 2.5)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            if closed {
+                Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy))
+            } else {
+                Text(thru > 0 ? "\(thru)" : "–")
+                    .font(.system(size: 10, weight: .bold, design: .rounded)).monospacedDigit()
+                    .minimumScaleFactor(0.6)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .padding(.leading, 2)
+        .accessibilityLabel(closed ? "Final" : (thru > 0 ? "Thru \(thru)" : "Not started"))
+    }
+}
+
 /// Lock Screen / banner layout.
 private struct MatchActivityView: View {
     let m: MatchModel
@@ -445,12 +474,7 @@ struct RowdyMatchLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                HStack(spacing: 3) {
-                    Image(systemName: "flag.fill").font(.caption2).foregroundStyle(m.myColor)
-                    Text(m.s.closed ? "Final" : (m.s.thru > 0 ? "Thru \(m.s.thru)" : "Tee"))
-                        .font(.caption2).bold().monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                }
+                ProgressRing(thru: m.s.thru, closed: m.s.closed, color: m.myColor)
             } compactTrailing: {
                 Text(m.s.closed ? m.tiny == "½" ? "HALVED" : (m.tiny == "W" ? "WON" : "LOST") : m.status)
                     .font(.caption).bold().foregroundStyle(m.tint)
