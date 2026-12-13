@@ -70,7 +70,7 @@ describe("native alert copy", () => {
       timeSensitive: true,
     });
     const lead = cupLeadCopy(cup, "teamB", 5, 7);
-    expect(lead.body).toBe("Up 7–5 on Bunker Buddies, counting matches in progress.");
+    expect(lead.body).toBe("Up 7–5 on Bunker Buddies in finished matches.");
     expect(lead.timeSensitive).toBeUndefined();
   });
 

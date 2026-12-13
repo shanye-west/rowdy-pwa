@@ -635,7 +635,11 @@ export type NotificationCategory =
   | "sportsbook"
   | "matchResult"
   | "matchLeadChange"
-  | "tournament";
+  | "tournament"
+  /** Every other match's final result (your own match is `matchResult`). Opt-in. */
+  | "allMatchResults"
+  /** Captains: it's your team's turn in the pairings or team draft. */
+  | "draft";
 
 /** A registered web-push device token for a player (doc id === the token). */
 export interface PushTokenDoc {

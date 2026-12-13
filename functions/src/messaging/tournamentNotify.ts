@@ -67,6 +67,15 @@ async function isRoundComplete(roundId: string): Promise<boolean> {
   return snap.docs.every((d) => d.data().status?.closed === true);
 }
 
+/** Pure: keep only the most important milestone from one write. */
+export function collapseMilestones(payloads: NotifyPayload[]): NotifyPayload[] {
+  const champion = payloads.find((p) => p.title === "🏆 Champions");
+  if (champion) return [champion];
+  const roundFinal = payloads.find((p) => p.title === "Round complete");
+  if (roundFinal) return [roundFinal];
+  return payloads;
+}
+
 export async function handleTournamentNotify(event: RoundWriteEvent): Promise<void> {
   const after = event.data?.after?.data();
   if (!after) return;
@@ -100,7 +109,10 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
   // Live standing (confirmed + pending) drives the lead; clinch uses confirmed only.
   const liveA = confirmedA + pendingA;
   const liveB = confirmedB + pendingB;
-  const liveLeader: TeamKey | null = liveA > liveB ? "teamA" : liveB > liveA ? "teamB" : null;
+  // The lead alert only counts FINISHED matches: counting matches in progress
+  // let the "lead" swap back and forth all day on a close round.
+  const confirmedLeader: TeamKey | null =
+    confirmedA > confirmedB ? "teamA" : confirmedB > confirmedA ? "teamB" : null;
   const champion = getTournamentWinner(meta.tiebreakerWinner, confirmedA, confirmedB, totalPointsAvailable);
 
   const stateRef = db().collection("tournamentNotifyState").doc(tournamentId);
@@ -129,17 +141,19 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
     nextState.championNotified = true;
   }
 
-  // 2. Overall lead change — suppressed once a champion is crowned (the Cup's over).
-  if (!champion && liveLeader && liveLeader !== prevLeader) {
-    const lead = liveLeader === "teamA" ? `${fmt(liveA)}–${fmt(liveB)}` : `${fmt(liveB)}–${fmt(liveA)}`;
+  // 2. Overall lead change on finished matches — suppressed once a champion is
+  // crowned (the Cup's over).
+  if (!champion && confirmedLeader && confirmedLeader !== prevLeader) {
+    const lead =
+      confirmedLeader === "teamA" ? `${fmt(confirmedA)}–${fmt(confirmedB)}` : `${fmt(confirmedB)}–${fmt(confirmedA)}`;
     payloads.push({
       category: "tournament",
       title: "Lead change",
-      body: `${teamLabel(liveLeader, teamAName, teamBName)} take the lead, ${lead}`,
+      body: `${teamLabel(confirmedLeader, teamAName, teamBName)} take the lead, ${lead}`,
       link: "/",
-      native: cupLeadCopy(cup, liveLeader, liveA, liveB),
+      native: cupLeadCopy(cup, confirmedLeader, confirmedA, confirmedB),
     });
-    nextState.overallLeader = liveLeader;
+    nextState.overallLeader = confirmedLeader;
   }
 
   // 3. This round just went final (all its matches closed).
@@ -171,14 +185,14 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
     (roundPt.teamAConfirmed ?? 0) + (roundPt.teamBConfirmed ?? 0) + (roundPt.teamAPending ?? 0) + (roundPt.teamBPending ?? 0) > 0;
   const roundComplete = roundsFinal[roundId] === true || nextState.roundsFinal !== undefined;
   const roundName = typeof after.day === "number" ? `Round ${after.day}` : "Round";
-  const leadAlert = payloads.find((p) => p.title === "Lead change" || p.title === "🏆 Champions");
   await pushLiveActivities({
     tournamentId,
     roundId,
     roundStarted,
     roundComplete,
     championDecided: !!champion,
-    alert: leadAlert ? { title: leadAlert.title, body: leadAlert.body } : undefined,
+    // No alert on the Live Activity: the ordinary push already announces lead
+    // changes and the champion, and it respects the player's settings.
     snapshot: {
       tournamentId,
       tournamentName: meta.tournamentName ?? "Rowdy Cup",
@@ -195,7 +209,11 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
 
   if (payloads.length === 0) return;
 
-  for (const payload of payloads) {
+  // One buzz per write: the biggest news stands in for the rest (the champion
+  // alert covers the round and the lead; the round-final alert carries the Cup
+  // score, so it covers a lead change). State above still records them all.
+  const send = collapseMilestones(payloads);
+  for (const payload of send) {
     await notify(meta.playerIds, payload);
   }
   await stateRef.set({ ...nextState, updatedAt: FieldValue.serverTimestamp() }, { merge: true });

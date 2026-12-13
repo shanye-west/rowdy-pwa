@@ -1052,7 +1052,9 @@ export type NotificationCategory =
   | "sportsbook"
   | "matchResult"
   | "matchLeadChange"
-  | "tournament";
+  | "tournament"
+  | "allMatchResults"
+  | "draft";
 
 /** Per-player opt-out map: category -> whether the player wants that category. */
 export type NotificationPrefs = Partial<Record<NotificationCategory, boolean>>;

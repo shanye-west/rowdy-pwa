@@ -36,6 +36,9 @@ export const DEFAULT_NOTIFICATION_PREFS: Record<NotificationCategory, boolean> =
   matchResult: true,
   matchLeadChange: false,
   tournament: true,
+  // matchResult now means YOUR match; everyone else's results are opt-in.
+  allMatchResults: false,
+  draft: true,
 };
 
 /** Whether a player should receive a given category (explicit pref else default). */

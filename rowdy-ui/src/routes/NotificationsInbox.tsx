@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, BellOff, Flag, MessageCircle, Ticket, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, BellOff, Flag, ListOrdered, MessageCircle, Ticket, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import Layout from "../components/Layout";
 import { useAuth } from "../contexts/AuthContext";
 import { useNotifications } from "../contexts/NotificationsContext";
@@ -22,6 +22,8 @@ import { startViewTransitionSafe } from "../hooks/useViewTransition";
 
 const CATEGORY_ICON: Record<NotificationCategory, { icon: LucideIcon; color: string }> = {
   matchResult: { icon: Flag, color: "#34c759" },
+  allMatchResults: { icon: Flag, color: "#30b0c7" },
+  draft: { icon: ListOrdered, color: "#af52de" },
   matchLeadChange: { icon: TrendingUp, color: "#ff9500" },
   tournament: { icon: Trophy, color: "#ffcc00" },
   sportsbook: { icon: Ticket, color: "#007aff" },

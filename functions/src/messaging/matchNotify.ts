@@ -48,6 +48,15 @@ function resultBody(status: Partial<MatchStatus>, winner: unknown, teamAName: st
   return "Match halved";
 }
 
+/** Pure: roster split into this match's players and everyone else. */
+export function splitByMatch(roster: string[], match: Record<string, unknown>): { players: string[]; others: string[] } {
+  const inMatch = new Set([...playerIdsOf(match.teamAPlayers), ...playerIdsOf(match.teamBPlayers)]);
+  return {
+    players: roster.filter((id) => inMatch.has(id)),
+    others: roster.filter((id) => !inMatch.has(id)),
+  };
+}
+
 /** Names, round and point value for the iPhone app's wording. Best-effort. */
 async function loadMatchSides(
   matchId: string,
@@ -121,13 +130,17 @@ export async function handleMatchNotify(event: MatchWriteEvent): Promise<void> {
   const link = `/match/${event.params.matchId}`;
   const sides = await loadMatchSides(event.params.matchId, after, meta.teamAName, meta.teamBName);
   if (justClosed) {
-    await notify(meta.playerIds, {
-      category: "matchResult",
+    const final = {
       title: "Final",
       body: resultBody(afterStatus, after.result?.winner, meta.teamAName, meta.teamBName),
       link,
       native: matchFinalCopy(sides, afterStatus, after.result?.winner),
-    });
+    };
+    // Your own match is "Match results" (on by default); everyone else's is the
+    // opt-in "All match results", so a round isn't a dozen buzzes.
+    const { players, others } = splitByMatch(meta.playerIds, after);
+    await notify(players, { category: "matchResult", ...final });
+    await notify(others, { category: "allMatchResults", ...final });
   } else {
     const name = teamLabel(afterStatus.leader as "teamA" | "teamB", meta.teamAName, meta.teamBName);
     await notify(meta.playerIds, {

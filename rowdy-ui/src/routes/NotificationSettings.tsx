@@ -37,10 +37,18 @@ const DEFAULT_PREFS: Record<NotificationCategory, boolean> = {
   matchResult: true,
   matchLeadChange: false,
   tournament: true,
+  allMatchResults: false,
+  draft: true,
 };
 
-const CATEGORIES: { key: NotificationCategory; label: string; description: string }[] = [
-  { key: "matchResult", label: "Match results", description: "When a match finishes — who won and the final margin." },
+type CategoryRow = { key: NotificationCategory; label: string; description: string; captainsOnly?: boolean };
+const CATEGORIES: CategoryRow[] = [
+  { key: "matchResult", label: "Your match results", description: "When your own match finishes." },
+  {
+    key: "allMatchResults",
+    label: "All match results",
+    description: "Every other match's final result too. A round can mean a dozen of these.",
+  },
   {
     key: "matchLeadChange",
     label: "Live lead changes",
@@ -48,11 +56,33 @@ const CATEGORIES: { key: NotificationCategory; label: string; description: strin
   },
   {
     key: "tournament",
-    label: "Tournament milestones",
-    description: "A team takes the overall lead, a round goes final, or the Cup is decided.",
+    label: "Cup milestones",
+    description: "A team takes the lead on finished matches, a round goes final, or the Cup is decided.",
   },
-  { key: "sportsbook", label: pw("Sportsbook & bets", "Picks"), description: pw("When someone challenges you to a bet or takes one of yours.", "When someone challenges you to a pick or takes one of yours.") },
+  {
+    key: "sportsbook",
+    label: pw("Sportsbook & bets", "Picks"),
+    description: pw(
+      "When someone challenges you, takes your bet, or a bet settles.",
+      "When someone challenges you, takes your pick, or a pick settles."
+    ),
+  },
+  { key: "draft", label: "Draft turns", description: "Captains: when it's your team's pick in a draft.", captainsOnly: true },
 ];
+
+/** Categories this player should see (draft turns only for captains/co-captains). */
+function visibleCategories(isCaptain: boolean): CategoryRow[] {
+  return CATEGORIES.filter((c) => !c.captainsOnly || isCaptain);
+}
+
+function useIsCaptain(): boolean {
+  const { player } = useAuth();
+  const { tournament } = useTournamentContext();
+  if (!player || !tournament) return false;
+  return [tournament.teamA, tournament.teamB].some(
+    (t) => t?.captainId === player.id || t?.coCaptainId === player.id
+  );
+}
 
 const setNotificationPrefs = httpsCallable<{ prefs: NotificationPrefs }, { success: boolean }>(
   functions,
@@ -162,6 +192,7 @@ function WebNotificationSettings() {
   const { pushOn, busy: pushBusy, pushUnsupported, toggle: togglePush } = usePushNotifications();
   const { prefs, toggle } = useNotificationPrefs();
   const { testing, testStatus, testPush } = useTestPush();
+  const isCaptain = useIsCaptain();
 
   return (
     <Layout
@@ -223,7 +254,7 @@ function WebNotificationSettings() {
           )}
 
           <Card className="divide-y divide-border/70">
-            {CATEGORIES.map(({ key, label, description }) => (
+            {visibleCategories(isCaptain).map(({ key, label, description }) => (
               <label
                 key={key}
                 htmlFor={`notif-${key}`}
@@ -258,6 +289,7 @@ function NativeNotificationSettings() {
   const { tournament } = useTournamentContext();
   const { prefs, toggle } = useNotificationPrefs();
   const { testing, testStatus, testPush } = useTestPush();
+  const isCaptain = useIsCaptain();
   const { permission, state, refresh, request } = useNativePushPermission();
   const { showToast } = useToast();
   const [reminders, setReminders] = useState(teeTimeRemindersEnabled);
@@ -322,12 +354,12 @@ function NativeNotificationSettings() {
 
             <IOSSection
               header="Alerts"
-              footer="Live lead changes cover every match in the Cup, so they can be chatty."
+              footer="All match results and live lead changes cover every match in the Cup, so they can be chatty."
             >
               {!prefs ? (
                 <IOSRow label={<span className="text-[#8e8e93]">Loading…</span>} />
               ) : (
-                CATEGORIES.map(({ key, label }) => (
+                visibleCategories(isCaptain).map(({ key, label }) => (
                   <IOSRow
                     key={key}
                     label={label}

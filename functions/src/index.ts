@@ -40,6 +40,7 @@ import {
 import { settleMatchBet, settleOverUnderBet, settleRoundBet } from "./scoring/betSettlement.js";
 import { handleMatchNotify } from "./messaging/matchNotify.js";
 import { handleTournamentNotify } from "./messaging/tournamentNotify.js";
+import { handleBetSettledNotify, handlePairingDraftTurnNotify, handleTeamDraftTurnNotify } from "./messaging/turnAndBetNotify.js";
 import { handleNativePushOutbox } from "./messaging/nativePush.js";
 import { APNS_AUTH_KEY } from "./messaging/apns.js";
 
@@ -1750,6 +1751,20 @@ export const notifyTournamentEvents = onDocumentWritten(
   // app's Live Activities (messaging/nativePush.ts).
   { document: "rounds/{roundId}", secrets: [APNS_AUTH_KEY] },
   withTriggerLogging("notifyTournamentEvents", handleTournamentNotify)
+);
+
+// Pick settled (any settlement path) and draft "you're on the clock" alerts.
+export const notifyBetSettled = onDocumentWritten(
+  "bets/{betId}",
+  withTriggerLogging("notifyBetSettled", handleBetSettledNotify)
+);
+export const notifyPairingDraftTurn = onDocumentWritten(
+  "pairingDrafts/{roundId}",
+  withTriggerLogging("notifyPairingDraftTurn", handlePairingDraftTurnNotify)
+);
+export const notifyTeamDraftTurn = onDocumentWritten(
+  "teamDrafts/{tournamentId}",
+  withTriggerLogging("notifyTeamDraftTurn", handleTeamDraftTurnNotify)
 );
 
 // Native iOS alert pushes queued by notify() (see messaging/nativePush.ts).

@@ -227,7 +227,7 @@ export async function pushLiveActivities(update: LiveActivityUpdate): Promise<vo
       event: "start",
       snapshot: update.snapshot,
       nowSeconds: now,
-      alert: { title: update.snapshot.tournamentName, body: `${update.snapshot.status} — follow it from your Lock Screen` },
+      alert: { title: update.snapshot.tournamentName, body: `${update.snapshot.status.split(" · ")[0]} is underway` },
     });
     const results = await sendApns(
       targets.map((d) => ({
@@ -582,7 +582,7 @@ export async function pushMatchLiveActivities(input: {
               attributes,
               "content-state": state,
               "stale-date": now + 2 * 60 * 60,
-              alert: { title: base.title, body: "Your match is live on your Lock Screen" },
+              alert: { title: base.title, body: "Your match is underway" },
             },
           },
         };

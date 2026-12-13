@@ -93,6 +93,8 @@ describe("isCategoryEnabled", () => {
       matchResult: true,
       matchLeadChange: false,
       tournament: true,
+      allMatchResults: false,
+      draft: true,
     });
   });
 });

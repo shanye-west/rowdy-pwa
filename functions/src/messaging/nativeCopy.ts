@@ -126,7 +126,7 @@ export function cupLeadCopy(c: CupSides, leader: TeamKey, a: number, b: number):
   return {
     title: `${teamOf(c, leader)} take the lead`,
     subtitle: c.tournamentName,
-    body: `Up ${score(a, b)} on ${teamOf(c, other(leader))}, counting matches in progress.`,
+    body: `Up ${score(a, b)} on ${teamOf(c, other(leader))} in finished matches.`,
     threadId: `cup-${c.tournamentId}`,
   };
 }

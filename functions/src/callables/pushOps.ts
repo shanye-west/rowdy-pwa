@@ -83,6 +83,8 @@ const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   "matchResult",
   "matchLeadChange",
   "tournament",
+  "allMatchResults",
+  "draft",
 ];
 
 /** Validate and return the FCM registration token from the request. */
