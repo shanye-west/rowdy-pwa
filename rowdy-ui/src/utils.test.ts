@@ -5,6 +5,8 @@
 import { describe, it, expect } from "vitest";
 import { formatRoundType, formatMatchStatus } from "./utils";
 
+type Status = Parameters<typeof formatMatchStatus>[0];
+
 // --- formatRoundType tests ---
 
 describe("formatRoundType", () => {
@@ -50,7 +52,7 @@ describe("formatMatchStatus", () => {
     });
 
     it("returns '—' for null status", () => {
-      expect(formatMatchStatus(null as any)).toBe("—");
+      expect(formatMatchStatus(null as unknown as Status)).toBe("—");
     });
   });
 
@@ -60,7 +62,7 @@ describe("formatMatchStatus", () => {
     });
 
     it("returns 'Not started' when thru is undefined", () => {
-      expect(formatMatchStatus({ leader: null, margin: 0, dormie: false, closed: false } as any)).toBe("Not started");
+      expect(formatMatchStatus({ leader: null, margin: 0, dormie: false, closed: false } as unknown as Status)).toBe("Not started");
     });
   });
 
@@ -122,7 +124,7 @@ describe("formatMatchStatus", () => {
 
   describe("edge cases", () => {
     it("handles missing margin (defaults to 0)", () => {
-      expect(formatMatchStatus({ leader: null, thru: 9, dormie: false, closed: false } as any)).toBe("All Square (9)");
+      expect(formatMatchStatus({ leader: null, thru: 9, dormie: false, closed: false } as unknown as Status)).toBe("All Square (9)");
     });
 
     it("handles dormie state in progress", () => {

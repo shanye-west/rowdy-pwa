@@ -16,7 +16,7 @@ export function getTeamColor(series: SeriesKey | undefined, team: TeamKey, overr
   return DEFAULT_COLORS[key][team];
 }
 
-export function ensureTournamentTeamColors<T extends { series?: SeriesKey; teamA?: any; teamB?: any }>(t: T | null): T | null {
+export function ensureTournamentTeamColors<T extends { series?: SeriesKey; teamA?: { color?: string }; teamB?: { color?: string } }>(t: T | null): T | null {
   if (!t) return t;
   const series = t.series ?? "rowdyCup";
   const teamA = { ...(t.teamA ?? {}) };

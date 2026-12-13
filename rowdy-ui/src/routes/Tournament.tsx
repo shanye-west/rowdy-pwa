@@ -14,7 +14,6 @@ import CaptainsMatchSection from "../components/captains/CaptainsMatchSection";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent } from "../components/ui/card";
 import { formatRoundType, getTournamentWinner } from "../utils";
-// RedirectCountdown removed; show Go Home button instead
 
 /**
  * Tournament detail page for viewing historical (archived) tournaments.

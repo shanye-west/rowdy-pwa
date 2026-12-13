@@ -4,7 +4,6 @@ import type { ImgHTMLAttributes } from "react";
 type OfflineImageProps = ImgHTMLAttributes<HTMLImageElement> & {
   fallbackIcon?: string; // Emoji or text to show when image fails
   fallbackText?: string; // Alt text for accessibility
-  showFallback?: "always" | "offline" | "error"; // When to show fallback
   fallbackSrc?: string; // local/static fallback image to try when src fails
 };
 
@@ -17,7 +16,6 @@ export default function OfflineImage({
   alt,
   fallbackIcon = "🏌️",
   fallbackText,
-  showFallback = "error",
   style,
   className,
   fallbackSrc,
@@ -58,9 +56,6 @@ export default function OfflineImage({
     if (isLazy) return; // lazy images load natively when scrolled into view
     let cancelled = false;
     const loader = new Image();
-    try {
-      // preload start
-    } catch (e) {}
     loader.src = displayedSrc;
     loader.onload = () => {
       if (cancelled) return;
@@ -113,7 +108,7 @@ export default function OfflineImage({
         objUrl = URL.createObjectURL(blob);
         setEffectiveSrc(objUrl);
         // fetch onload (CriOS)
-      } catch (err) {
+      } catch {
         // fetch error (CriOS)
         // Leave effectiveSrc as-is; the Image preloader will attempt fallbackSrc if needed
       }

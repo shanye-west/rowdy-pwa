@@ -111,7 +111,7 @@ export function useMatchData(matchId: string | undefined): UseMatchDataResult {
           return;
         }
 
-        const mData = { id: mSnap.id, ...(mSnap.data() as any) } as MatchDoc;
+        const mData = { id: mSnap.id, ...mSnap.data() } as MatchDoc;
 
         setMatchLoaded(true);
 
@@ -187,7 +187,7 @@ export function useMatchData(matchId: string | undefined): UseMatchDataResult {
           setRoundLoaded(true);
           return;
         }
-        const rData = { id: rSnap.id, ...(rSnap.data() as any) } as RoundDoc;
+        const rData = { id: rSnap.id, ...rSnap.data() } as RoundDoc;
         setRound(rData);
         setRoundLoaded(true);
         if (rData.locked === true && !rSnap.metadata.fromCache) {
@@ -255,7 +255,7 @@ export function useMatchData(matchId: string | undefined): UseMatchDataResult {
           }
         }
         setTournamentSettledId(tournamentIdToFetch);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Failed to fetch tournament:", err);
         if (!cancelled) setTournamentSettledId(tournamentIdToFetch);
       }
@@ -301,7 +301,7 @@ export function useMatchData(matchId: string | undefined): UseMatchDataResult {
           tournamentContext?.addCourse(courseData);
         }
         setCourseSettledId(courseIdToFetch);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Failed to fetch course:", err);
         if (!cancelled) setCourseSettledId(courseIdToFetch);
       }
@@ -337,7 +337,7 @@ export function useMatchData(matchId: string | undefined): UseMatchDataResult {
         if (cancelled) return;
         const facts = snap.docs.map(d => ({ ...d.data(), id: d.id } as unknown as PlayerMatchFact));
         setMatchFacts(facts);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Failed to fetch match facts:", err);
       }
     }

@@ -19,7 +19,7 @@ function clamp01(n: unknown): 0 | 1 {
   return Number(n) === 1 ? 1 : 0;
 }
 
-function isNum(n: any): n is number {
+function isNum(n: unknown): n is number {
   return typeof n === "number" && Number.isFinite(n);
 }
 
@@ -30,12 +30,13 @@ function isNum(n: any): n is number {
 const MIN_GROSS_SCORE = 1;
 const MAX_GROSS_SCORE = 30;
 
-export function isValidGross(n: any): n is number {
+export function isValidGross(n: unknown): n is number {
   return isNum(n) && Number.isInteger(n) && n >= MIN_GROSS_SCORE && n <= MAX_GROSS_SCORE;
 }
 
-function to2(arr: any[]): [number | null, number | null] {
-  return [isValidGross(arr?.[0]) ? arr[0] : null, isValidGross(arr?.[1]) ? arr[1] : null];
+function to2(arr: readonly unknown[] | null | undefined): [number | null, number | null] {
+  const a = arr?.[0], b = arr?.[1];
+  return [isValidGross(a) ? a : null, isValidGross(b) ? b : null];
 }
 
 // --- HOLE INPUT INTERFACE ---

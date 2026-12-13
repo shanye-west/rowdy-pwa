@@ -159,6 +159,21 @@ export async function sendApns(requests: ApnsRequest[]): Promise<ApnsResult[]> {
   return Promise.all(requests.map(sendOne));
 }
 
+const MATCH_CATEGORIES = new Set(["matchResult", "allMatchResults", "matchLeadChange"]);
+
+/**
+ * Pure: which set of press-and-hold buttons the iPhone shows for an alert
+ * (aps.category, registered in Swift as NotificationActions), and the match it
+ * is about. Match alerts: Standings / Mute This Match. Cup alerts: My Match /
+ * Standings. Everything else: none.
+ */
+export function alertActions(category: string, link: string): { apsCategory?: string; matchId?: string } {
+  const match = /^\/match\/([A-Za-z0-9_-]{1,128})$/.exec(link);
+  if (MATCH_CATEGORIES.has(category) && match) return { apsCategory: "RC_MATCH", matchId: match[1] };
+  if (category === "tournament") return { apsCategory: "RC_CUP" };
+  return {};
+}
+
 /** Pure: the alert payload for an ordinary notification. */
 export function alertPayload(input: {
   title: string;
@@ -172,6 +187,7 @@ export function alertPayload(input: {
   /** Breaks through Focus and stays on the Lock Screen longer (needs the entitlement). */
   timeSensitive?: boolean;
 }): Record<string, unknown> {
+  const actions = alertActions(input.category, input.link);
   return {
     aps: {
       alert: { title: input.title, ...(input.subtitle ? { subtitle: input.subtitle } : {}), body: input.body },
@@ -182,9 +198,11 @@ export function alertPayload(input: {
       // worker does the same); the app sets the exact count when opened.
       // Test pushes aren't in the unread feed, so they leave it alone.
       ...(input.category === "test" ? {} : { badge: 1 }),
+      ...(actions.apsCategory ? { category: actions.apsCategory } : {}),
     },
     link: input.link,
     category: input.category,
+    ...(actions.matchId ? { matchId: actions.matchId } : {}),
   };
 }
 

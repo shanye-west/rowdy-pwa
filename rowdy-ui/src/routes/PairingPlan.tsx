@@ -115,7 +115,7 @@ export default function PairingPlan() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const dirtyRef = useRef(false);
-  dirtyRef.current = dirty;
+  useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
 
   // Start on the viewer's own side once we know which it is.
   const sideSeeded = useRef(false);

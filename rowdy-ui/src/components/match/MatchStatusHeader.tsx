@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { WifiOff } from "lucide-react";
 import { formatRoundType } from "../../utils";
-import { MatchStatusBadge, getMatchCardStyles } from "../MatchStatusBadge";
+import { MatchStatusBadge } from "../MatchStatusBadge";
+import { getMatchCardStyles } from "../../utils/matchCardStyles";
 import type { MatchDoc, TournamentDoc, RoundFormat } from "../../types";
 
 type MatchStatusHeaderProps = {

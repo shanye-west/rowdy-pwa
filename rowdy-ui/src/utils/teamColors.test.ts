@@ -17,8 +17,8 @@ describe('teamColors util', () => {
   });
 
   it('ensureTournamentTeamColors populates missing colors', () => {
-    const t = { series: 'christmasClassic', teamA: { id: 'teamA', name: 'A', color: '' }, teamB: { id: 'teamB', name: 'B' } } as any;
-    const out = ensureTournamentTeamColors(t) as any;
+    const t = { series: 'christmasClassic', teamA: { id: 'teamA', name: 'A', color: '' }, teamB: { id: 'teamB', name: 'B' } } as { series: 'christmasClassic'; teamA: { color?: string }; teamB: { color?: string } };
+    const out = ensureTournamentTeamColors(t)!;
     expect(out.teamA.color).toBe('#00863c');
     expect(out.teamB.color).toBe('#ef211c');
   });

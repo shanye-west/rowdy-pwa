@@ -48,8 +48,8 @@ export default function Login() {
         setError(result.error || "Login failed");
       }
       // If successful, onAuthStateChanged will set player and trigger redirect
-    } catch (e: any) {
-      setError(e.message || "Login failed");
+    } catch (e) {
+      setError((e as Error).message || "Login failed");
     } finally {
       setLoading(false);
     }
@@ -76,8 +76,8 @@ export default function Login() {
       } else {
         setError(result.error || "Failed to send reset email");
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to send reset email");
+    } catch (e) {
+      setError((e as Error).message || "Failed to send reset email");
     } finally {
       setLoading(false);
     }

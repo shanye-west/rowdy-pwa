@@ -1,6 +1,5 @@
 import { useMemo, useState, useRef, useEffect, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
-// RedirectCountdown removed; using explicit Go Home button instead
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import type { RoundFormat, HoleInputLoose } from "../types";
@@ -54,7 +53,7 @@ import { useNetworkStatus } from "../hooks/useNetworkStatus";
 import { useVisibilityFlush } from "../hooks/useVisibilityFlush";
 import ComponentErrorBoundary from "../components/ComponentErrorBoundary";
 
-import { predictClose, computeRunningStatus, type HoleData as MatchScoringHoleData, type HoleInput } from "../utils/matchScoring";
+import { predictClose, computeRunningStatus, type HoleData as MatchScoringHoleData, type HoleInput, type PlayerWithStrokes } from "../utils/matchScoring";
 
 /** Silent offline-cache warm: total tries, and the pause before the retry. */
 const WARM_ATTEMPTS = 2;
@@ -66,12 +65,12 @@ const WARM_RETRY_MS = 5000;
  * Wrapper for predictClose that adapts the Match.tsx holes format to MatchScoringHoleData[]
  */
 function wouldCloseMatch(
-  holes: Array<{ k: string; num: number; input: any; par: number }>,
+  holes: Array<{ k: string; num: number; input?: HoleInput; par: number }>,
   pendingHoleKey: string,
   pendingInput: HoleInput,
   format: RoundFormat,
-  teamAPlayers?: any[],
-  teamBPlayers?: any[]
+  teamAPlayers?: PlayerWithStrokes[],
+  teamBPlayers?: PlayerWithStrokes[]
 ): { wouldClose: boolean; winner: "teamA" | "teamB" | "AS" | null; margin: number; thru: number } {
   // Convert holes to HoleData format and find pending hole number
   const holeData: MatchScoringHoleData[] = holes.map(h => ({ num: h.num, input: h.input }));
@@ -766,7 +765,7 @@ export default function Match() {
 
   // Check if hole is locked (includes auth check)
   // Note: Post-match holes are NOT locked - players can continue scoring after match closes
-  const isHoleLocked = useCallback((_holeNum: number) => {
+  const isHoleLocked = useCallback(() => {
     // Can't edit if: round locked OR match locked OR user can't edit
     return roundLocked || matchLocked || !canEdit;
   }, [roundLocked, matchLocked, canEdit]);

@@ -153,6 +153,14 @@ export const reportNativeTokens = onCall(async (request: CallableRequest) => {
   if (pushToStartToken !== undefined) updates.pushToStartToken = pushToStartToken;
   const matchPushToStartToken = optionalToken(request.data, "matchPushToStartToken");
   if (matchPushToStartToken !== undefined) updates.matchPushToStartToken = matchPushToStartToken;
+  // "Mute This Match" from a notification: no more alerts about it on this phone.
+  const muteMatchId = str(request.data, "muteMatchId");
+  if (muteMatchId !== undefined) {
+    if (typeof muteMatchId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(muteMatchId)) {
+      throw new HttpsError("invalid-argument", "Invalid muteMatchId");
+    }
+    updates[`mutedMatches.${muteMatchId}`] = true;
+  }
   if (Object.keys(updates).length > 0) {
     await ref.update({ ...updates, updatedAt: FieldValue.serverTimestamp() });
   }

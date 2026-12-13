@@ -189,7 +189,6 @@ export function useRoundData(roundId: string | undefined): UseRoundDataResult {
   useEffect(() => {
     if (!roundId || !round) return;
 
-    let unsub: (() => void) | undefined;
     let cancelled = false;
 
     // No matches yet (pre-draft): the server-maintained matchIds list says so,
@@ -233,7 +232,7 @@ export function useRoundData(roundId: string | undefined): UseRoundDataResult {
     }
     
     // Real-time subscription for active/unlocked rounds
-    unsub = onSnapshot(
+    const unsub = onSnapshot(
       query(collection(db, "matches"), where("roundId", "==", roundId)),
       (snap) => {
         const ms = snap.docs
@@ -247,7 +246,7 @@ export function useRoundData(roundId: string | undefined): UseRoundDataResult {
         setMatchesLoaded(true);
       }
     );
-    return () => unsub?.();
+    return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundId, round?.locked, Array.isArray(round?.matchIds) && round.matchIds.length === 0]);
 

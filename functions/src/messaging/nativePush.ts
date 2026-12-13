@@ -6,7 +6,8 @@
  *
  *   nativeDevices/{deviceId}       one per installed iPhone app
  *     playerId, secretHash, env, apnsToken, pushToStartToken,
- *     liveActivitiesEnabled, liveActivityRounds{roundId: true}, updatedAt
+ *     liveActivitiesEnabled, liveActivityRounds{roundId: true},
+ *     mutedMatches{matchId: true}, updatedAt
  *   liveActivities/{activityId}    one per running Live Activity
  *     deviceId, tournamentId, token, env, updatedAt
  *   nativePushOutbox/{id}          alert pushes waiting for deliverNativePush
@@ -22,6 +23,7 @@ import type { FirestoreEvent, QueryDocumentSnapshot } from "firebase-functions/v
 import {
   IOS_BUNDLE_ID,
   LIVE_ACTIVITY_TOPIC,
+  alertActions,
   alertPayload,
   isApnsEnv,
   isDeadToken,
@@ -71,6 +73,13 @@ interface DeviceDoc {
   pushToStartToken?: unknown;
   liveActivitiesEnabled?: boolean;
   liveActivityRounds?: Record<string, boolean>;
+  /** Matches muted from a notification's "Mute This Match" button on this phone. */
+  mutedMatches?: Record<string, boolean>;
+}
+
+/** Pure: whether this phone muted the match an alert is about. */
+export function isMutedOnDevice(device: Pick<DeviceDoc, "mutedMatches">, matchId: string | undefined): boolean {
+  return !!matchId && device.mutedMatches?.[matchId] === true;
 }
 
 async function loadDevicesForPlayers(playerIds: string[]) {
@@ -95,9 +104,11 @@ export async function handleNativePushOutbox(
     : [];
   try {
     const devices = await loadDevicesForPlayers(playerIds);
+    const { matchId } = alertActions(String(job.category ?? "general"), String(job.link ?? "/"));
     const targets = devices
       .map((d) => ({ ref: d.ref, data: d.data() as DeviceDoc }))
-      .filter((d) => typeof d.data.apnsToken === "string" && d.data.apnsToken && isApnsEnv(d.data.env));
+      .filter((d) => typeof d.data.apnsToken === "string" && d.data.apnsToken && isApnsEnv(d.data.env))
+      .filter((d) => !isMutedOnDevice(d.data, matchId));
     if (targets.length === 0) return;
     const payload = alertPayload({
       title: String(job.title ?? ""),

@@ -10,7 +10,7 @@ interface RegisterSWOptions {
   onOfflineReady?: () => void;
   onRegistered?: (registration: ServiceWorkerRegistration | undefined) => void;
   onRegisteredSW?: (swUrl: string, registration: ServiceWorkerRegistration | undefined) => void;
-  onRegisterError?: (error: any) => void;
+  onRegisterError?: (error: unknown) => void;
 }
 
 declare module 'virtual:pwa-register' {

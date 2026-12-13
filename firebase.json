@@ -39,14 +39,11 @@
     "public": "rowdy-ui/dist",
     "ignore": [
       "firebase.json",
-      "**/.*",
+      "**/.DS_Store",
+      "**/.git/**",
       "**/node_modules/**"
     ],
     "rewrites": [
-      {
-        "source": "/.well-known/apple-app-site-association",
-        "destination": "/apple-app-site-association"
-      },
       {
         "source": "**",
         "destination": "/index.html"
@@ -54,7 +51,7 @@
     ],
     "headers": [
       {
-        "source": "/{.well-known/apple-app-site-association,apple-app-site-association}",
+        "source": "/.well-known/apple-app-site-association",
         "headers": [
           { "key": "Content-Type", "value": "application/json" }
         ]

@@ -1,6 +1,6 @@
 import { App as CapacitorApp } from '@capacitor/app';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { buildMyMatches, buildTeeTimeReminders, buildWidgetData } from './widgetData';
+import { buildMyMatches, buildTeeTimeReminders, buildWidgetData, pickMyMatch } from './widgetData';
 import { NATIVE_PREFS_EVENT, teeTimeRemindersEnabled } from './nativePush';
 import { useAuth } from '../contexts/AuthContext';
 import { useTournamentContext } from '../contexts/TournamentContext';
@@ -10,6 +10,9 @@ import { isNative } from './platform';
 import { nativeTask, RowdyNative } from './standings';
 import { watchSnapshot } from './watchSnapshot';
 import { NativeData } from './nativeData';
+function navigate(path: string) {
+  history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate'));
+}
 export function NativeProvider({ children }: { children: ReactNode }) {
   return isNative() ? <NativeSession>{children}</NativeSession> : children;
 }
@@ -74,9 +77,27 @@ function NativeSession({ children }: { children: ReactNode }) {
     lastReminders.current = key;
     void nativeTask(() => RowdyNative.setTeeTimeReminders({ reminders })).catch(console.error);
   }, [myMatches, prefsVersion, context, authLoading]);
+  // "/my-match" (quick action, notification button) resolves to the player's
+  // live or next match. On a cold launch the matches aren't loaded yet, so the
+  // request waits for them (or gives up and shows Home).
+  const [wantsMyMatch, setWantsMyMatch] = useState(false);
+  const myMatchesReady = !authLoading && !loading && !data.loading && !!tournament && data.tournament?.id === tournament.id;
+  useEffect(() => {
+    if (!wantsMyMatch) return;
+    const settle = (path: string) => { setWantsMyMatch(false); navigate(path); };
+    if (!authLoading && !user) return settle('/');
+    if (myMatchesReady) {
+      const match = pickMyMatch(myMatches);
+      return settle(match ? `/match/${match.matchId}` : '/');
+    }
+    const timer = setTimeout(() => settle('/'), 8000);
+    return () => clearTimeout(timer);
+  }, [wantsMyMatch, myMatchesReady, myMatches, user, authLoading]);
+
   useEffect(() => {
     const go = (path: string) => {
-      history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate'));
+      if (path === '/my-match') setWantsMyMatch(true);
+      else navigate(path);
     };
     // rowdycup://standings (Live Activity tap) and rowdycup://<path> deep links.
     const openUrl = ({ url }: { url: string }) => {

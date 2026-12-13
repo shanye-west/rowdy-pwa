@@ -60,6 +60,37 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.rowdycup.app.myMatch</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>My Match</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Your scorecard</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>flag.fill</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.rowdycup.app.standings</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Standings</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Cup score</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>trophy.fill</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.rowdycup.app.picks</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Picks</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>checkmark.circle.fill</string>
+		</dict>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

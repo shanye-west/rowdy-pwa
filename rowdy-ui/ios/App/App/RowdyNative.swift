@@ -216,6 +216,8 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
 class RowdyViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         webView?.allowsBackForwardNavigationGestures = true
+        // No Safari-style link preview on long-press; the app isn't a web page.
+        webView?.allowsLinkPreview = false
         // Capacitor turns off the rubber-band bounce; Safari has it, and the
         // fixed header is built so content bounces underneath it.
         webView?.scrollView.bounces = true

@@ -63,6 +63,7 @@ final class RowdyPush: NSObject, UNUserNotificationCenterDelegate {
 
     func activate() {
         UNUserNotificationCenter.current().delegate = self
+        UNUserNotificationCenter.current().setNotificationCategories(NotificationActions.categories)
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
                 DispatchQueue.main.async { UIApplication.shared.registerForRemoteNotifications() }
@@ -195,9 +196,20 @@ final class RowdyPush: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let link = response.notification.request.content.userInfo["link"] as? String,
-              link.hasPrefix("/") else { return }
-        await MainActor.run { self.open(link) }
+        let info = response.notification.request.content.userInfo
+        switch response.actionIdentifier {
+        case NotificationActions.muteMatch:
+            // Background action: the app doesn't open. The server stops match
+            // alerts for this match on this phone.
+            if let matchId = info["matchId"] as? String, !matchId.isEmpty { report(["muteMatchId": matchId]) }
+        case NotificationActions.standings:
+            await MainActor.run { self.open("/") }
+        case NotificationActions.myMatch:
+            await MainActor.run { self.open("/my-match") }
+        default:
+            guard let link = info["link"] as? String, link.hasPrefix("/") else { return }
+            await MainActor.run { self.open(link) }
+        }
     }
 
     @MainActor func open(_ link: String) {
@@ -207,5 +219,28 @@ final class RowdyPush: NSObject, UNUserNotificationCenterDelegate {
     func takePendingLink() -> String? {
         defer { pendingLink = nil }
         return pendingLink
+    }
+}
+
+/// Buttons shown when you press and hold a notification. The server picks the
+/// category (aps.category) from the alert's link; see functions/src/messaging/apns.ts.
+enum NotificationActions {
+    static let matchCategory = "RC_MATCH"
+    static let cupCategory = "RC_CUP"
+    static let standings = "rc.standings"
+    static let muteMatch = "rc.muteMatch"
+    static let myMatch = "rc.myMatch"
+
+    static var categories: Set<UNNotificationCategory> {
+        let standings = UNNotificationAction(identifier: standings, title: "Standings", options: [.foreground],
+                                             icon: UNNotificationActionIcon(systemImageName: "trophy"))
+        let mute = UNNotificationAction(identifier: muteMatch, title: "Mute This Match", options: [.destructive],
+                                        icon: UNNotificationActionIcon(systemImageName: "bell.slash"))
+        let myMatch = UNNotificationAction(identifier: myMatch, title: "My Match", options: [.foreground],
+                                           icon: UNNotificationActionIcon(systemImageName: "flag"))
+        return [
+            UNNotificationCategory(identifier: matchCategory, actions: [standings, mute], intentIdentifiers: []),
+            UNNotificationCategory(identifier: cupCategory, actions: [myMatch, standings], intentIdentifiers: []),
+        ]
     }
 }

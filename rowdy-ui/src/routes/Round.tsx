@@ -18,7 +18,8 @@ import Layout from "../components/Layout";
 import LastUpdated from "../components/LastUpdated";
 import OfflineImage from "../components/OfflineImage";
 import PlayerAvatar from "../components/PlayerAvatar";
-import { MatchStatusBadge, getMatchCardStyles } from "../components/MatchStatusBadge";
+import { MatchStatusBadge } from "../components/MatchStatusBadge";
+import { getMatchCardStyles } from "../utils/matchCardStyles";
 import { HoleByHoleTracker } from "../components/HoleByHoleTracker";
 import { RoundPageSkeleton } from "../components/Skeleton";
 // Badge removed from this file (was used for matches pill)

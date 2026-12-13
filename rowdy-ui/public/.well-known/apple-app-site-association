@@ -1,0 +1,21 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["8954SCC88K.com.rowdycup.app"],
+        "components": [
+          { "/": "/__/*", "exclude": true, "comment": "Firebase reserved paths" },
+          { "/": "/privacy.html", "exclude": true },
+          { "/": "/images/*", "exclude": true },
+          { "/": "/videos/*", "exclude": true },
+          { "/": "/assets/*", "exclude": true },
+          { "/": "/pairings-tv*", "exclude": true, "comment": "screen-share board, meant for a computer" },
+          { "/": "/*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["8954SCC88K.com.rowdycup.app"]
+  }
+}

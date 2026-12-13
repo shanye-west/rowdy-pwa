@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { alertPayload, isDeadToken, liveActivityPayload, type LiveActivitySnapshot } from "./apns.js";
-import { holeResults, liveCupScore, matchActivityState, matchStatusChanged, nextHoleInfo, shouldAutoStart, shouldAutoStartMatch } from "./nativePush.js";
+import { alertActions, alertPayload, isDeadToken, liveActivityPayload, type LiveActivitySnapshot } from "./apns.js";
+import { holeResults, isMutedOnDevice, liveCupScore, matchActivityState, matchStatusChanged, nextHoleInfo, shouldAutoStart, shouldAutoStartMatch } from "./nativePush.js";
 import { hashSecret, secretMatches } from "../callables/nativeDeviceOps.js";
 
 const snapshot: LiveActivitySnapshot = {
@@ -46,6 +46,26 @@ describe("APNs payloads", () => {
       "thread-id": "match-m1",
       "interruption-level": "time-sensitive",
     });
+  });
+
+  it("match and Cup alerts get press-and-hold buttons; others don't", () => {
+    const match = alertPayload({ title: "T", body: "B", link: "/match/m1", category: "matchLeadChange" });
+    expect((match.aps as Record<string, unknown>).category).toBe("RC_MATCH");
+    expect(match.matchId).toBe("m1");
+    expect(alertActions("matchResult", "/match/m-2_x")).toEqual({ apsCategory: "RC_MATCH", matchId: "m-2_x" });
+    expect(alertActions("tournament", "/round/r1")).toEqual({ apsCategory: "RC_CUP" });
+    expect(alertActions("sportsbook", "/sportsbook")).toEqual({});
+    expect(alertActions("matchResult", "/match/a/b")).toEqual({});
+    const bet = alertPayload({ title: "T", body: "B", link: "/sportsbook", category: "sportsbook" });
+    expect((bet.aps as Record<string, unknown>).category).toBeUndefined();
+    expect(bet.matchId).toBeUndefined();
+  });
+
+  it("a phone that muted a match gets no more alerts about it", () => {
+    expect(isMutedOnDevice({ mutedMatches: { m1: true } }, "m1")).toBe(true);
+    expect(isMutedOnDevice({ mutedMatches: { m1: true } }, "m2")).toBe(false);
+    expect(isMutedOnDevice({}, "m1")).toBe(false);
+    expect(isMutedOnDevice({ mutedMatches: { m1: true } }, undefined)).toBe(false);
   });
 
   it("test pushes don't touch the badge", () => {

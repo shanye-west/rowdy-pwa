@@ -149,8 +149,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // onAuthStateChanged will handle setting user and player
       return { success: true };
-    } catch (e: any) {
-      console.error("Login error:", e);
+    } catch (err) {
+      const e = err as { code?: string; message?: string };
+      console.error("Login error:", err);
       
       // Friendly error messages
       if (e.code === "auth/user-not-found" || e.code === "auth/wrong-password" || e.code === "auth/invalid-credential") {
@@ -169,8 +170,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await sendPasswordResetEmail(auth, email);
       return { success: true };
-    } catch (e: any) {
-      console.error("Password reset error:", e);
+    } catch (err) {
+      const e = err as { code?: string; message?: string };
+      console.error("Password reset error:", err);
       
       if (e.code === "auth/user-not-found") {
         return { success: false, error: "No account found with this email" };

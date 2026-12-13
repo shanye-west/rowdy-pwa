@@ -45,8 +45,8 @@ export function supportsViewTransitions(): boolean {
  * Wrapper to start a view transition if supported
  */
 export function startViewTransition(callback: () => void | Promise<void>): void {
-  if (supportsViewTransitions() && (document as any).startViewTransition) {
-    (document as any).startViewTransition(callback);
+  if (supportsViewTransitions() && document.startViewTransition) {
+    document.startViewTransition(callback);
   } else {
     callback();
   }

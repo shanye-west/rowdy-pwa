@@ -147,6 +147,20 @@ export function buildWidgetData(
   };
 }
 
+/**
+ * Pure: the match "My Match" (quick action, notification button) should open.
+ * A match in progress first, then the next unfinished one, then the most
+ * recent one. Null when the player has no matches.
+ */
+export function pickMyMatch(matches: MyMatch[]): MyMatch | null {
+  return (
+    matches.find((m) => !m.closed && m.status !== null) ??
+    matches.find((m) => !m.closed) ??
+    matches[matches.length - 1] ??
+    null
+  );
+}
+
 /** One reminder per future, unstarted match with a tee time. */
 export function buildTeeTimeReminders(
   myMatches: MyMatch[],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDoc, TournamentDoc } from "../types";
 import type { PlayerLookup } from "../contexts/TournamentContext";
-import { buildMyMatches, buildTeeTimeReminders, myStatusLine, teeTimeLabel } from "./widgetData";
+import { buildMyMatches, buildTeeTimeReminders, myStatusLine, pickMyMatch, teeTimeLabel, type MyMatch } from "./widgetData";
 
 const tournament = { id: "t", name: "Cup", timeZone: "America/New_York", teamA: { name: "A" }, teamB: { name: "B" } } as unknown as TournamentDoc;
 const players = {
@@ -70,5 +70,17 @@ describe("tee-time reminders", () => {
     expect(buildTeeTimeReminders(mine, tee - 10 * 60_000)).toEqual([]);
     expect(buildTeeTimeReminders([{ ...mine[0], status: "1 UP thru 1" }], 0)).toEqual([]);
     expect(buildTeeTimeReminders([{ ...mine[0], teeTime: null }], 0)).toEqual([]);
+  });
+});
+
+describe("pickMyMatch", () => {
+  const m = (matchId: string, status: string | null, closed: boolean): MyMatch => ({
+    matchId, title: "", teeTime: null, teeTimeLabel: null, myTeam: "teamA", partners: "", opponents: "", status, closed,
+  });
+  it("prefers a live match, then the next unfinished one, then the last one", () => {
+    expect(pickMyMatch([m("done", "Won 3&2", true), m("next", null, false), m("live", "1 UP thru 4", false)])?.matchId).toBe("live");
+    expect(pickMyMatch([m("done", "Won 3&2", true), m("next", null, false), m("later", null, false)])?.matchId).toBe("next");
+    expect(pickMyMatch([m("r1", "Won", true), m("r2", "Lost", true)])?.matchId).toBe("r2");
+    expect(pickMyMatch([])).toBeNull();
   });
 });

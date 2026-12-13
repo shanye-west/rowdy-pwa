@@ -655,3 +655,18 @@
     font-size: 1.5rem; /* text-2xl */
   }
 }
+
+/* iPhone app only (Vite --mode native sets html[data-build="native"]).
+   A long-press shouldn't select text or pop the Copy / Look Up menu the way a
+   web page does. Text fields keep normal selection and callouts. */
+html[data-build="native"] body {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-build="native"] :is(input, textarea, select, [contenteditable="true"]) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}

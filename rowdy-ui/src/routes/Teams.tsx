@@ -143,7 +143,7 @@ function TeamsComponent() {
   const allLoaded = !tournamentLoading && (!tournament || (playersLoaded && factsLoaded));
   const loading = !allLoaded;
 
-  const renderRoster = (teamColor: string, roster?: TierMap, handicaps?: Record<string, number>, captainId?: string, _coCaptainId?: string) => {
+  const renderRoster = (teamColor: string, roster?: TierMap, handicaps?: Record<string, number>, captainId?: string) => {
     if (!roster) return (
       <div className="card p-4 opacity-60">
         <div className="text-center text-muted-foreground">No roster defined.</div>
@@ -309,16 +309,14 @@ function TeamsComponent() {
             teamAColor, 
             tournament?.teamA?.rosterByTier,
             tournament?.teamA?.handicapByPlayer,
-            tournament?.teamA?.captainId,
-            tournament?.teamA?.coCaptainId
+            tournament?.teamA?.captainId
           )
         ) : (
           renderRoster(
             teamBColor, 
             tournament?.teamB?.rosterByTier,
             tournament?.teamB?.handicapByPlayer,
-            tournament?.teamB?.captainId,
-            tournament?.teamB?.coCaptainId
+            tournament?.teamB?.captainId
           )
         )}
 
