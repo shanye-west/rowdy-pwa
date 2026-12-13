@@ -20,6 +20,7 @@ import type { DocumentSnapshot } from "firebase-admin/firestore";
 import { notify, type NotifyPayload } from "./notify.js";
 import { loadTournamentMeta } from "../helpers/roster.js";
 import { pushLiveActivities } from "./nativePush.js";
+import { cupChampionCopy, cupLeadCopy, roundFinalCopy, type CupSides } from "./nativeCopy.js";
 
 function db() {
   return getFirestore();
@@ -107,6 +108,12 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
   const prevLeader: TeamKey | null = state.overallLeader ?? null;
   const roundsFinal: Record<string, boolean> = state.roundsFinal ?? {};
 
+  const cup: CupSides = {
+    tournamentId,
+    tournamentName: meta.tournamentName ?? "Rowdy Cup",
+    teamAName,
+    teamBName,
+  };
   const payloads: NotifyPayload[] = [];
   const nextState: Record<string, unknown> = {};
 
@@ -117,6 +124,7 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
       title: "🏆 Champions",
       body: `${teamLabel(champion, teamAName, teamBName)} win the Rowdy Cup!`,
       link: "/",
+      native: cupChampionCopy(cup, champion, confirmedA, confirmedB),
     });
     nextState.championNotified = true;
   }
@@ -129,6 +137,7 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
       title: "Lead change",
       body: `${teamLabel(liveLeader, teamAName, teamBName)} take the lead, ${lead}`,
       link: "/",
+      native: cupLeadCopy(cup, liveLeader, liveA, liveB),
     });
     nextState.overallLeader = liveLeader;
   }
@@ -145,7 +154,14 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
         : b > a
           ? `${teamBName} won the round ${fmt(b)}–${fmt(a)}`
           : `Round tied ${fmt(a)}–${fmt(b)}`;
-    payloads.push({ category: "tournament", title: "Round complete", body, link: `/round/${roundId}` });
+    const label = typeof after.day === "number" ? `Round ${after.day}` : "The round";
+    payloads.push({
+      category: "tournament",
+      title: "Round complete",
+      body,
+      link: `/round/${roundId}`,
+      native: roundFinalCopy(cup, label, a, b, confirmedA, confirmedB),
+    });
     nextState.roundsFinal = { ...roundsFinal, [roundId]: true };
   }
 

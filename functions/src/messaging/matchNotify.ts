@@ -22,7 +22,8 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import type { Change, FirestoreEvent } from "firebase-functions/v2/firestore";
 import type { DocumentSnapshot } from "firebase-admin/firestore";
 import { notify } from "./notify.js";
-import { pushMatchLiveActivities } from "./nativePush.js";
+import { playerIdsOf, pushMatchLiveActivities, shortNames } from "./nativePush.js";
+import { matchFinalCopy, matchLabel, matchLeadCopy, type MatchSides } from "./nativeCopy.js";
 import { loadTournamentMeta } from "../helpers/roster.js";
 import type { MatchStatus } from "../types.js";
 
@@ -45,6 +46,45 @@ function resultBody(status: Partial<MatchStatus>, winner: unknown, teamAName: st
     return holesLeft > 0 ? `${name} won ${margin}&${holesLeft}` : `${name} won ${margin} up`;
   }
   return "Match halved";
+}
+
+/** Names, round and point value for the iPhone app's wording. Best-effort. */
+async function loadMatchSides(
+  matchId: string,
+  match: Record<string, unknown>,
+  teamAName: string,
+  teamBName: string
+): Promise<MatchSides> {
+  const teamA = playerIdsOf(match.teamAPlayers);
+  const teamB = playerIdsOf(match.teamBPlayers);
+  const sides: MatchSides = {
+    matchId,
+    label: matchLabel(undefined, match.matchNumber),
+    teamAName,
+    teamBName,
+    teamAPlayers: "",
+    teamBPlayers: "",
+    teamASize: teamA.length,
+    teamBSize: teamB.length,
+    pointsValue: 1,
+  };
+  try {
+    const roundId = typeof match.roundId === "string" ? match.roundId : "";
+    const ids = [...teamA, ...teamB];
+    const [roundSnap, playerSnaps] = await Promise.all([
+      roundId ? db().collection("rounds").doc(roundId).get() : null,
+      ids.length ? db().getAll(...ids.map((id) => db().collection("players").doc(id))) : [],
+    ]);
+    const round = roundSnap?.data();
+    const names = new Map(playerSnaps.map((p) => [p.id, String(p.data()?.displayName ?? "")]));
+    sides.label = matchLabel(round?.day, match.matchNumber);
+    if (typeof round?.pointsValue === "number" && round.pointsValue > 0) sides.pointsValue = round.pointsValue;
+    if (teamA.length) sides.teamAPlayers = shortNames(teamA, names);
+    if (teamB.length) sides.teamBPlayers = shortNames(teamB, names);
+  } catch (err) {
+    console.warn("loadMatchSides failed; using team names", err);
+  }
+  return sides;
 }
 
 export async function handleMatchNotify(event: MatchWriteEvent): Promise<void> {
@@ -79,12 +119,14 @@ export async function handleMatchNotify(event: MatchWriteEvent): Promise<void> {
   if (meta.playerIds.length === 0) return;
 
   const link = `/match/${event.params.matchId}`;
+  const sides = await loadMatchSides(event.params.matchId, after, meta.teamAName, meta.teamBName);
   if (justClosed) {
     await notify(meta.playerIds, {
       category: "matchResult",
       title: "Final",
       body: resultBody(afterStatus, after.result?.winner, meta.teamAName, meta.teamBName),
       link,
+      native: matchFinalCopy(sides, afterStatus, after.result?.winner),
     });
   } else {
     const name = teamLabel(afterStatus.leader as "teamA" | "teamB", meta.teamAName, meta.teamBName);
@@ -93,6 +135,7 @@ export async function handleMatchNotify(event: MatchWriteEvent): Promise<void> {
       title: "Lead change",
       body: `${name} now lead ${Math.abs(afterStatus.margin ?? 0)} up thru ${afterStatus.thru ?? 0}`,
       link,
+      native: matchLeadCopy(sides, afterStatus as { leader?: "teamA" | "teamB"; margin?: number; thru?: number }),
     });
   }
 

@@ -1,6 +1,12 @@
 import { isNative } from "../native/platform";
-import { RowdyNative } from "../native/standings";
-import { setLiveActivitiesEnabled, setTeeTimeRemindersEnabled, teeTimeRemindersEnabled } from "../native/nativePush";
+import {
+  openNotificationSettings,
+  setLiveActivitiesEnabled,
+  setTeeTimeRemindersEnabled,
+  teeTimeRemindersEnabled,
+} from "../native/nativePush";
+import { useNativePushPermission } from "../native/useNativePushPermission";
+import { IOSIcon, IOSPage, IOSRow, IOSSection, IOSSwitch } from "../native/ios/IOSList";
 import { REMINDER_LEAD_MINUTES } from "../native/widgetData";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
@@ -57,107 +63,11 @@ const sendTestPush = httpsCallable<void, { accepted: number; failed: number; err
   functions, "sendTestPush"
 );
 
-/** iPhone app only: auto-start Lock Screen standings when a round begins. */
-function LiveActivityCard() {
-  const { showToast } = useToast();
-  const [state, setState] = useState<{ enabled: boolean; allowed: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    RowdyNative.getPush()
-      .then((s) => setState({ enabled: s.liveActivitiesEnabled, allowed: s.liveActivitiesAllowed }))
-      .catch(() => setState(null));
-  }, []);
-  if (!state) return null;
-  const toggle = async () => {
-    if (busy) return;
-    const next = !state.enabled;
-    setBusy(true);
-    setState({ ...state, enabled: next });
-    try {
-      await setLiveActivitiesEnabled(next);
-    } catch {
-      setState({ ...state, enabled: !next });
-      showToast({ message: "Couldn't save that. Try again.", variant: "error" });
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Card className="flex items-center justify-between gap-4 p-4">
-      <div className="min-w-0 text-sm">
-        <div className="font-semibold text-foreground">Live scores on Lock Screen</div>
-        <p className="mt-0.5 text-muted-foreground">
-          {state.allowed
-            ? "The Cup score and your own match appear on your Lock Screen and Dynamic Island once play starts, update hole by hole, and clear when they're final."
-            : "Live Activities are turned off for Rowdy Cup in iPhone Settings → Rowdy Cup."}
-        </p>
-      </div>
-      <Switch
-        checked={state.enabled && state.allowed}
-        onCheckedChange={() => void toggle()}
-        disabled={busy || !state.allowed}
-        aria-label="Live scores on Lock Screen"
-      />
-    </Card>
-  );
-}
-
-/** iPhone app only: local "you're off in 30 minutes" alerts. */
-function TeeTimeRemindersCard() {
-  const [enabled, setEnabled] = useState(teeTimeRemindersEnabled);
-  return (
-    <Card className="flex items-center justify-between gap-4 p-4">
-      <div className="min-w-0 text-sm">
-        <div className="font-semibold text-foreground">Tee-time reminders</div>
-        <p className="mt-0.5 text-muted-foreground">
-          An alert {REMINDER_LEAD_MINUTES} minutes before each of your tee times. It's time-sensitive, so it can come through Focus modes.
-        </p>
-      </div>
-      <Switch
-        checked={enabled}
-        onCheckedChange={() => {
-          setEnabled(!enabled);
-          setTeeTimeRemindersEnabled(!enabled);
-        }}
-        aria-label="Tee-time reminders"
-      />
-    </Card>
-  );
-}
-
-export default function NotificationSettings() {
+/** The player's per-category choices: loaded from their doc, saved via callable. */
+function useNotificationPrefs() {
   const { player } = useAuth();
-  const { tournament } = useTournamentContext();
-  const { pushOn, busy: pushBusy, pushUnsupported, toggle: togglePush } = usePushNotifications();
   const { showToast } = useToast();
-
   const [prefs, setPrefs] = useState<Record<NotificationCategory, boolean> | null>(null);
-  const [testing, setTesting] = useState(false);
-  const [testStatus, setTestStatus] = useState("");
-
-  const testPush = async () => {
-    if (testing) return;
-    setTesting(true);
-    setTestStatus("Checking this device's registration…");
-    try {
-      // Run the same self-heal the app does on launch, then show what it found,
-      // so a failing test can be diagnosed from the phone.
-      const check = await refreshPushRegistration({ force: true });
-      const diag = (await getPushDiagnostics()).join("\n");
-      setTestStatus(`Self-check: ${check}\nSending in 10 seconds — the alert should appear whether you stay here or go to your Home Screen.\n\n${diag}`);
-      const { data } = await sendTestPush();
-      setTestStatus(
-        `Push service accepted ${data.accepted} device(s); ${data.failed} failed. Acceptance does not confirm the alert appeared on your phone.` +
-          (data.errors.length ? ` Errors: ${data.errors.join(", ")}.` : "") +
-          (data.pruned ? ` Removed ${data.pruned} dead registration(s).` : "") +
-          `\n\nSelf-check: ${check}\n${diag}`
-      );
-    } catch (error) {
-      setTestStatus(error instanceof Error ? error.message : "Test failed. Please try again.");
-    } finally {
-      setTesting(false);
-    }
-  };
 
   // Seed from the player doc itself (authoritative) rather than the auth context,
   // which loads prefs once at login and would go stale after a save.
@@ -209,6 +119,50 @@ export default function NotificationSettings() {
     });
   };
 
+  return { prefs, toggle };
+}
+
+/** Admin-only test push, with the device self-check for diagnosing from the phone. */
+function useTestPush() {
+  const [testing, setTesting] = useState(false);
+  const [testStatus, setTestStatus] = useState("");
+  const testPush = async () => {
+    if (testing) return;
+    setTesting(true);
+    setTestStatus("Checking this device's registration…");
+    try {
+      // Run the same self-heal the app does on launch, then show what it found,
+      // so a failing test can be diagnosed from the phone.
+      const check = await refreshPushRegistration({ force: true });
+      const diag = (await getPushDiagnostics()).join("\n");
+      setTestStatus(`Self-check: ${check}\nSending in 10 seconds — the alert should appear whether you stay here or go to your Home Screen.\n\n${diag}`);
+      const { data } = await sendTestPush();
+      setTestStatus(
+        `Push service accepted ${data.accepted} device(s); ${data.failed} failed. Acceptance does not confirm the alert appeared on your phone.` +
+          (data.errors.length ? ` Errors: ${data.errors.join(", ")}.` : "") +
+          (data.pruned ? ` Removed ${data.pruned} dead registration(s).` : "") +
+          `\n\nSelf-check: ${check}\n${diag}`
+      );
+    } catch (error) {
+      setTestStatus(error instanceof Error ? error.message : "Test failed. Please try again.");
+    } finally {
+      setTesting(false);
+    }
+  };
+  return { testing, testStatus, testPush };
+}
+
+export default function NotificationSettings() {
+  return isNative() ? <NativeNotificationSettings /> : <WebNotificationSettings />;
+}
+
+function WebNotificationSettings() {
+  const { player } = useAuth();
+  const { tournament } = useTournamentContext();
+  const { pushOn, busy: pushBusy, pushUnsupported, toggle: togglePush } = usePushNotifications();
+  const { prefs, toggle } = useNotificationPrefs();
+  const { testing, testStatus, testPush } = useTestPush();
+
   return (
     <Layout
       title="Notifications"
@@ -254,9 +208,6 @@ export default function NotificationSettings() {
             />
           </Card>
 
-          {isNative() && <LiveActivityCard />}
-          {isNative() && <TeeTimeRemindersCard />}
-
           {player.isAdmin && (
             <Card className="space-y-3 p-4">
               <div className="text-sm font-semibold">Test push notifications · Admin only</div>
@@ -293,6 +244,157 @@ export default function NotificationSettings() {
           </Card>
         </div>
       )}
+    </Layout>
+  );
+}
+
+/**
+ * iPhone app: a Settings-app style page. iOS owns the on/off switch (the top
+ * row shows it and opens iPhone Settings), the categories below choose which
+ * alerts come through, and the phone-only extras sit in their own section.
+ */
+function NativeNotificationSettings() {
+  const { player } = useAuth();
+  const { tournament } = useTournamentContext();
+  const { prefs, toggle } = useNotificationPrefs();
+  const { testing, testStatus, testPush } = useTestPush();
+  const { permission, state, refresh, request } = useNativePushPermission();
+  const { showToast } = useToast();
+  const [reminders, setReminders] = useState(teeTimeRemindersEnabled);
+  const [liveBusy, setLiveBusy] = useState(false);
+  // The switch shows the native value, or the player's tap until it's saved.
+  const [liveOverride, setLiveOn] = useState<boolean | null>(null);
+  const liveOn = liveOverride ?? state?.liveActivitiesEnabled ?? null;
+
+  const toggleLive = async (next: boolean) => {
+    if (liveBusy) return;
+    setLiveBusy(true);
+    setLiveOn(next);
+    try {
+      await setLiveActivitiesEnabled(next);
+      void refresh();
+    } catch {
+      setLiveOn(!next);
+      showToast({ message: "Couldn't save that. Try again.", variant: "error" });
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+
+  const openSettings = () => void openNotificationSettings().catch(() => {});
+  const liveAllowed = state?.liveActivitiesAllowed ?? true;
+
+  return (
+    <Layout title="Notifications" series={tournament?.series} showBack tournamentLogo={tournament?.tournamentLogo}>
+      <IOSPage>
+        {!player ? (
+          <IOSSection footer="Log in to choose which alerts you get.">
+            <IOSRow label="Not Signed In" />
+          </IOSSection>
+        ) : (
+          <>
+            <IOSSection
+              footer={
+                permission === "denied"
+                  ? "Notifications are off for Rowdy Cup. Turn on Allow Notifications in iPhone Settings to get these alerts."
+                  : permission === "prompt"
+                    ? "Rowdy Cup will ask iOS for permission. You can change it later in iPhone Settings."
+                    : "Sounds, banners and Focus are set in iPhone Settings."
+              }
+            >
+              {permission === "prompt" ? (
+                <IOSRow
+                  icon={<IOSIcon icon={Bell} color="#ff3b30" />}
+                  label="Turn On Notifications"
+                  tone="action"
+                  onClick={() => void request()}
+                />
+              ) : (
+                <IOSRow
+                  icon={<IOSIcon icon={permission === "denied" ? BellOff : Bell} color={permission === "denied" ? "#8e8e93" : "#ff3b30"} />}
+                  label="Allow Notifications"
+                  value={permission === null ? "" : permission === "granted" ? "On" : "Off"}
+                  chevron
+                  onClick={openSettings}
+                />
+              )}
+            </IOSSection>
+
+            <IOSSection
+              header="Alerts"
+              footer="Live lead changes cover every match in the Cup, so they can be chatty."
+            >
+              {!prefs ? (
+                <IOSRow label={<span className="text-[#8e8e93]">Loading…</span>} />
+              ) : (
+                CATEGORIES.map(({ key, label }) => (
+                  <IOSRow
+                    key={key}
+                    label={label}
+                    accessory={
+                      <IOSSwitch checked={prefs[key]} onChange={() => toggle(key)} label={label} />
+                    }
+                  />
+                ))
+              )}
+            </IOSSection>
+
+            <IOSSection
+              header="On This iPhone"
+              footer={
+                liveAllowed
+                  ? `Live Activities put the Cup score and your own match on the Lock Screen and in the Dynamic Island while play is on. Reminders come ${REMINDER_LEAD_MINUTES} minutes before each of your tee times and can break through Focus.`
+                  : "Live Activities are turned off for Rowdy Cup in iPhone Settings."
+              }
+            >
+              <IOSRow
+                label="Live Activities"
+                accessory={
+                  <IOSSwitch
+                    checked={!!liveOn && liveAllowed}
+                    onChange={(next) => void toggleLive(next)}
+                    disabled={liveBusy || !liveAllowed || liveOn === null}
+                    label="Live Activities"
+                  />
+                }
+              />
+              <IOSRow
+                label="Tee-Time Reminders"
+                accessory={
+                  <IOSSwitch
+                    checked={reminders}
+                    onChange={(next) => {
+                      setReminders(next);
+                      setTeeTimeRemindersEnabled(next);
+                    }}
+                    label="Tee-Time Reminders"
+                  />
+                }
+              />
+            </IOSSection>
+
+            {player.isAdmin && (
+              <IOSSection
+                header="Admin"
+                footer={
+                  testStatus ? (
+                    <span role="status" className="whitespace-pre-line break-words">{testStatus}</span>
+                  ) : (
+                    "Sends to your own devices after 10 seconds, so you can lock the phone and watch for it."
+                  )
+                }
+              >
+                <IOSRow
+                  label={testing ? "Sending…" : "Send Test Notification"}
+                  tone="action"
+                  onClick={() => void testPush()}
+                  disabled={testing}
+                />
+              </IOSSection>
+            )}
+          </>
+        )}
+      </IOSPage>
     </Layout>
   );
 }

@@ -69,6 +69,14 @@ function db() {
  */
 const NOTIFICATION_TTL_DAYS = 30;
 
+export interface NativeAlertCopy {
+  title: string;
+  body: string;
+  subtitle?: string;
+  threadId?: string;
+  timeSensitive?: boolean;
+}
+
 export interface NotifyPayload {
   category: NotificationCategory;
   title: string;
@@ -78,9 +86,12 @@ export interface NotifyPayload {
   /**
    * Optional wording for the native iPhone app's push only. The App Store build
    * presents bets as points-only "Picks", so money wording is swapped out there;
-   * web push and the in-app history keep `title`/`body`.
+   * web push keeps `title`/`body`. Match and Cup alerts also use it for
+   * iPhone-style copy: the players' names, a subtitle, one Lock Screen stack per
+   * match (`threadId`), and time-sensitive delivery for the big moments. It is
+   * stored on the history doc too, so the app's inbox shows the same words.
    */
-  native?: { title: string; body: string };
+  native?: NativeAlertCopy;
   /**
    * Id of the entity that spawned this notification (e.g. a comment id). When
    * set, it's stamped on every in-app history doc so the source's deletion can
@@ -195,6 +206,15 @@ export async function notify(recipientPlayerIds: string[], payload: NotifyPayloa
       createdAt: FieldValue.serverTimestamp(),
       expireAt,
       ...(payload.sourceId ? { sourceId: payload.sourceId } : {}),
+      ...(payload.native
+        ? {
+            native: {
+              title: payload.native.title,
+              body: payload.native.body,
+              ...(payload.native.subtitle ? { subtitle: payload.native.subtitle } : {}),
+            },
+          }
+        : {}),
     });
   }
   await historyBatch.commit();

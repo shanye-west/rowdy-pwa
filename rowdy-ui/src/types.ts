@@ -1068,4 +1068,6 @@ export type NotificationDoc = {
   readAt?: FirestoreTimestampLike;
   expireAt?: FirestoreTimestampLike;  // TTL reap time (server-set); see functions notify()
   sourceId?: string;  // id of the entity that spawned this (e.g. a comment); removed when it's deleted
+  /** iPhone-app wording (names + score, subtitle); the app's inbox prefers it. */
+  native?: { title: string; body: string; subtitle?: string };
 };

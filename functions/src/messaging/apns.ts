@@ -165,12 +165,19 @@ export function alertPayload(input: {
   body: string;
   link: string;
   category: string;
+  /** Second bold line under the title (iOS-only). */
+  subtitle?: string;
+  /** Groups related alerts into one stack on the Lock Screen; defaults to the category. */
+  threadId?: string;
+  /** Breaks through Focus and stays on the Lock Screen longer (needs the entitlement). */
+  timeSensitive?: boolean;
 }): Record<string, unknown> {
   return {
     aps: {
-      alert: { title: input.title, body: input.body },
+      alert: { title: input.title, ...(input.subtitle ? { subtitle: input.subtitle } : {}), body: input.body },
       sound: "default",
-      "thread-id": input.category,
+      "thread-id": input.threadId || input.category,
+      ...(input.timeSensitive ? { "interruption-level": "time-sensitive" } : {}),
       // Flag unread on the icon while the app is closed (the PWA's service
       // worker does the same); the app sets the exact count when opened.
       // Test pushes aren't in the unread feed, so they leave it alone.

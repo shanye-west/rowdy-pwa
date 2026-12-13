@@ -36,6 +36,18 @@ describe("APNs payloads", () => {
     });
   });
 
+  it("alert can carry a subtitle, its own thread and time-sensitive delivery", () => {
+    const p = alertPayload({
+      title: "T", body: "B", link: "/", category: "matchResult",
+      subtitle: "S", threadId: "match-m1", timeSensitive: true,
+    });
+    expect(p.aps).toMatchObject({
+      alert: { title: "T", subtitle: "S", body: "B" },
+      "thread-id": "match-m1",
+      "interruption-level": "time-sensitive",
+    });
+  });
+
   it("test pushes don't touch the badge", () => {
     const p = alertPayload({ title: "T", body: "B", link: "/", category: "test" });
     expect((p.aps as Record<string, unknown>).badge).toBeUndefined();

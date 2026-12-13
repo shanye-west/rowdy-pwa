@@ -53,6 +53,9 @@ export async function queueNativeAlert(playerIds: string[], payload: NotifyPaylo
     body: payload.native?.body ?? payload.body,
     link: payload.link,
     category: payload.category,
+    ...(payload.native?.subtitle ? { subtitle: payload.native.subtitle } : {}),
+    ...(payload.native?.threadId ? { threadId: payload.native.threadId } : {}),
+    ...(payload.native?.timeSensitive ? { timeSensitive: true } : {}),
     createdAt: FieldValue.serverTimestamp(),
     // Safety net if delivery never runs: TTL can reap leftovers (console TTL policy).
     expireAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000),
@@ -101,6 +104,9 @@ export async function handleNativePushOutbox(
       body: String(job.body ?? ""),
       link: String(job.link ?? "/"),
       category: String(job.category ?? "general"),
+      subtitle: typeof job.subtitle === "string" ? job.subtitle : undefined,
+      threadId: typeof job.threadId === "string" ? job.threadId : undefined,
+      timeSensitive: job.timeSensitive === true,
     });
     const requests: ApnsRequest[] = targets.map((t) => ({
       token: t.data.apnsToken as string,
@@ -436,14 +442,14 @@ export function shouldAutoStartMatch(device: DeviceDoc, matchId: string, hasRunn
   );
 }
 
-function playerIdsOf(side: unknown): string[] {
+export function playerIdsOf(side: unknown): string[] {
   return Array.isArray(side)
     ? side.map((p) => (p as { playerId?: unknown })?.playerId).filter((id): id is string => typeof id === "string" && !!id)
     : [];
 }
 
 /** "Shane Peterson" -> "Shane"; joined with " & ". */
-function shortNames(ids: string[], names: Map<string, string>): string {
+export function shortNames(ids: string[], names: Map<string, string>): string {
   return ids.map((id) => (names.get(id) ?? "").trim().split(/\s+/)[0] || "?").join(" & ");
 }
 

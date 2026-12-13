@@ -27,6 +27,7 @@ export const RowdyNative = registerPlugin<{
   start(): Promise<void>;
   end(): Promise<void>;
   openExternal(options: { url: string }): Promise<void>;
+  openNotificationSettings(): Promise<void>;
 }>('RowdyNative');
 // Serializing calls ensures logout/switch clears cannot race a previous save.
 let pending: Promise<unknown> = Promise.resolve();

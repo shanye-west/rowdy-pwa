@@ -413,7 +413,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                       </Button>
                     )}
 
-                    {player && !pushUnsupported && !pushOn && (
+                    {player && !isNative() && !pushUnsupported && !pushOn && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -430,7 +430,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                       </Button>
                     )}
 
-                    {player && pushOn && (
+                    {player && (pushOn || isNative()) && (
                       <Button asChild variant="ghost" className="w-full justify-start gap-2 text-foreground hover:bg-muted">
                         <ViewTransitionLink to="/settings/notifications" onClick={closeMenu}>
                           <Settings className="h-4 w-4 text-muted-foreground" />

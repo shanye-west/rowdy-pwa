@@ -55,9 +55,10 @@ const SYNC_EVERY_MS = 6 * 60 * 60 * 1000;
  */
 export async function syncNativeDevice(opts: { force?: boolean } = {}): Promise<string> {
   const state = await RowdyNative.getPush();
-  // If the user revoked permission in iOS Settings, stop treating push as on.
-  if (state.permission !== "granted" && isNativePushOn()) setNativePushOn(false);
-  const pushOn = isNativePushOn() && state.permission === "granted";
+  // Like any iPhone app, alerts are on exactly when iOS allows them: the on/off
+  // switch lives in iPhone Settings, and the in-app categories pick which ones.
+  const pushOn = state.permission === "granted";
+  setNativePushOn(pushOn);
   const liveOn = state.liveActivitiesEnabled && state.liveActivitiesAllowed;
   const payload: DevicePayload = {
     deviceId: state.deviceId,
@@ -99,6 +100,11 @@ export async function disableNativePush(): Promise<void> {
   } catch {
     /* best-effort; the server prunes on the next sync */
   }
+}
+
+/** Rowdy Cup's notification page in iPhone Settings. */
+export async function openNotificationSettings(): Promise<void> {
+  await RowdyNative.openNotificationSettings();
 }
 
 export async function setLiveActivitiesEnabled(enabled: boolean): Promise<void> {

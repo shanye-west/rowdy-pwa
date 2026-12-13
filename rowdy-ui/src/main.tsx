@@ -39,6 +39,7 @@ const Player = lazyWithRecovery(() => import("./routes/Player"));
 const Login = lazyWithRecovery(() => import("./routes/Login"));
 const History = lazyWithRecovery(() => import("./routes/History"));
 const NotificationSettings = lazyWithRecovery(() => import("./routes/NotificationSettings"));
+const NotificationsInbox = lazyWithRecovery(() => import("./routes/NotificationsInbox"));
 const Tournament = lazyWithRecovery(() => import("./routes/Tournament"));
 const AdminLayout = lazyWithRecovery(() => import("./routes/admin/AdminLayout"));
 const AdminDashboard = lazyWithRecovery(() => import("./routes/admin/AdminDashboard"));
@@ -106,6 +107,8 @@ const router = createBrowserRouter(
         // Rules Official was removed (Dec 2026); old links land on Home.
         { path: "rules-official", element: <Navigate to="/" replace /> },
         { path: "settings/notifications", element: <NotificationSettings /> },
+        // iPhone app's full-screen inbox (the web bell is a dropdown).
+        { path: "notifications", element: <NotificationsInbox /> },
         { path: "tournament/:tournamentId", element: <Tournament /> },
         { path: "login", element: <Login /> },
         // The whole admin surface shares one layout: a single RequireAdmin gate

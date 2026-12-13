@@ -22,6 +22,7 @@ import { isStandalone, pushSupport } from "../messaging";
 import { isNative } from "../native/platform";
 import { RowdyNative } from "../native/standings";
 import { pw } from "../native/picks";
+import { enableNativePush } from "../native/nativePush";
 
 const SNOOZE_KEY = "rowdy:push-prompt-snoozed-until";
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -45,6 +46,45 @@ function snooze() {
 }
 
 export function EnableNotificationsPrompt() {
+  return isNative() ? <NativePushAsk /> : <WebEnableNotificationsPrompt />;
+}
+
+/**
+ * iPhone app: no custom popup. Like other iPhone apps, show the system
+ * permission sheet once a signed-in player has settled into the app (never on
+ * a scorecard). iOS only ever shows it once; after that the inbox and the
+ * settings page offer "Open iPhone Settings".
+ */
+let nativeAskedThisSession = false;
+function NativePushAsk() {
+  const { player, loading } = useAuth();
+  const { pathname } = useLocation();
+  const [permission, setPermission] = useState<"granted" | "denied" | "prompt" | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    RowdyNative.getPush()
+      .then((s) => { if (!cancelled) setPermission(s.permission); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const quietScreen = !pathname.startsWith("/match/") && pathname !== "/login";
+  const eligible = !loading && !!player && permission === "prompt" && quietScreen && !nativeAskedThisSession;
+
+  useEffect(() => {
+    if (!eligible) return;
+    const timer = setTimeout(() => {
+      nativeAskedThisSession = true;
+      setPermission(null);
+      void enableNativePush().catch(() => {});
+    }, SHOW_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [eligible]);
+
+  return null;
+}
+
+function WebEnableNotificationsPrompt() {
   const { player, loading } = useAuth();
   const { pushOn, busy, enable } = usePushNotifications();
   const { pathname } = useLocation();

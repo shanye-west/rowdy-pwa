@@ -24,7 +24,8 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openExternal", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openExternal", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openNotificationSettings", returnType: CAPPluginReturnPromise)
     ]
     public override func load() {
         RowdyPush.shared.onOpenLink = { [weak self] link in
@@ -194,6 +195,14 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
     @objc func end(_ call: CAPPluginCall) { Task { await RowdyStore.end(); call.resolve() } }
+    /// Rowdy Cup's page in iPhone Settings → Notifications (iOS 16+).
+    @objc func openNotificationSettings(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { call.reject("Unavailable"); return }
+            let ok = await UIApplication.shared.open(url, options: [:])
+            if ok { call.resolve() } else { call.reject("Unable to open Settings") }
+        }
+    }
     @objc func openExternal(_ call: CAPPluginCall) {
         guard let value = call.getString("url"), let url = URL(string: value),
               ["https", "http", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "") else { call.reject("Unsupported URL"); return }

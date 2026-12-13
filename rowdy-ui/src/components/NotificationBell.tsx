@@ -17,6 +17,8 @@ import { usePushNotifications } from "../hooks/usePushNotifications";
 import { toDateOrNull } from "../utils";
 import type { FirestoreTimestampLike } from "../types";
 import { picksText } from "../native/picks";
+import { isNative } from "../native/platform";
+import { startViewTransitionSafe } from "../hooks/useViewTransition";
 
 /** Compact relative time, e.g. "now", "5m", "3h", "2d". */
 function relativeTime(ts: FirestoreTimestampLike | undefined): string {
@@ -57,6 +59,27 @@ export function NotificationBell() {
 
   // Only logged-in players have a notification feed.
   if (!player) return null;
+
+  // iPhone app: the bell opens the full-screen inbox instead of a dropdown.
+  if (isNative()) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        className="relative text-white/90 hover:bg-white/10 hover:text-white"
+        onClick={() => startViewTransitionSafe(() => navigate("/notifications"))}
+      >
+        <Bell className="h-5 w-5" />
+        {unreadCount > 0 && (
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#ff3b30] px-1 text-[0.6rem] font-bold leading-none text-white">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        )}
+      </Button>
+    );
+  }
 
   const handleItem = (id: string, link: string) => {
     markRead(id);
@@ -131,7 +154,7 @@ export function NotificationBell() {
                 <span className="flex flex-col">
                   <span className="text-sm font-semibold text-primary">Enable notifications</span>
                   <span className="text-xs text-muted-foreground">
-                    Get alerts for chat &amp; bets on this device
+                    Get alerts for match results &amp; bets on this device
                   </span>
                 </span>
               </button>
