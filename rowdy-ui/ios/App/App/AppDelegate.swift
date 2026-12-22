@@ -9,6 +9,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         WatchBridge.shared.activate()
         RowdyPush.shared.activate()
+        // Control Center / Shortcuts intents open screens the same way a notification tap does.
+        RowdyIntentRouter.open = { RowdyPush.shared.open($0) }
         return true
     }
 

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		08F6A65D955720B3A5BE20F0 /* RowdyPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33FABA98881DA4E98DDFAF2 /* RowdyPush.swift */; };
+		12D3AFB200F65B2E506565FF /* RowdyBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 521FE806B9E0899B00B3CE24 /* RowdyBoard.swift */; };
 		2E800A1FE88062B4C3B19089 /* RowdyLiveActivity.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 24A0B0C4DEB9468ACD7DA86F /* RowdyLiveActivity.appex */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		315C8A0E536CFFEA814CE2DF /* RowdyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DCA907869EBBADC3C01E61 /* RowdyStore.swift */; };
@@ -29,19 +30,21 @@
 		953325BC7A255B40C8050C00 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302883ED33541CC58DA5F5C9 /* WatchSnapshot.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		9A712A9261B234CD49F1B63C /* RowdyAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07F2BE1DF445B23A05922AA /* RowdyAttributes.swift */; };
+		A1B2C3D4E5F6071829304A02 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */; };
+		A1B2C3D4E5F6071829304A03 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */; };
 		A59A8D0A36D1C8C9FE1B13FD /* RowdyStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26869CAE6C2F5B6E4CD92645 /* RowdyStoreTests.swift */; };
 		A6B260A723E6B780FF1C3C96 /* RowdyAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07F2BE1DF445B23A05922AA /* RowdyAttributes.swift */; };
+		B1B2C3D4E5F6071829304B02 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
+		B1B2C3D4E5F6071829304B03 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
+		B1B2C3D4E5F6071829304B05 /* RowdyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */; };
+		B3C2B7B43B52046CF6BC0970 /* RowdyIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 805197178B255A85B29127E5 /* RowdyIntents.swift */; };
+		CA11C0DE0000000000000001 /* RowdyComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11C0DE0000000000000003 /* RowdyComplication.swift */; };
+		CA11C0DE0000000000000002 /* RowdyWatchWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CA9986E7EAFE19BC5EDA2776 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 239232B97C6F75B49B4BFB70 /* WatchBridge.swift */; };
 		CED1333E3EB5816FF3D3FCAB /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302883ED33541CC58DA5F5C9 /* WatchSnapshot.swift */; };
 		DEE98A64DA267414A1AE995C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71E90F7419D006BEFCE2ADD2 /* Foundation.framework */; };
 		FD5C5CB6108383256682AB99 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71E90F7419D006BEFCE2ADD2 /* Foundation.framework */; };
-		A1B2C3D4E5F6071829304A02 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */; };
-		A1B2C3D4E5F6071829304A03 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */; };
-		B1B2C3D4E5F6071829304B02 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
-		B1B2C3D4E5F6071829304B03 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
-		B1B2C3D4E5F6071829304B05 /* RowdyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */; };
-		CA11C0DE0000000000000001 /* RowdyComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11C0DE0000000000000003 /* RowdyComplication.swift */; };
-		CA11C0DE0000000000000002 /* RowdyWatchWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FD6815D6D28003B92C31A9EB /* RowdyIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 805197178B255A85B29127E5 /* RowdyIntents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -52,19 +55,19 @@
 			remoteGlobalIDString = 47BFCB251F44CD7819489686;
 			remoteInfo = RowdyLiveActivity;
 		};
-		FE3CE45CFAB281E8C411BE12 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 7703F63B5794C290C1D6C4D5;
-			remoteInfo = RowdyWatch;
-		};
 		CA11C0DE000000000000000F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = CA11C0DE000000000000000B;
 			remoteInfo = RowdyWatchWidgets;
+		};
+		FE3CE45CFAB281E8C411BE12 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7703F63B5794C290C1D6C4D5;
+			remoteInfo = RowdyWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -80,17 +83,6 @@
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		D13B0A020891CE373905C79C /* Embed Watch Content */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
-			dstSubfolderSpec = 16;
-			files = (
-				71C1D363AC08088391B6E091 /* RowdyWatch.app in Embed Watch Content */,
-			);
-			name = "Embed Watch Content";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		CA11C0DE000000000000000A /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -100,6 +92,17 @@
 				CA11C0DE0000000000000002 /* RowdyWatchWidgets.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D13B0A020891CE373905C79C /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				71C1D363AC08088391B6E091 /* RowdyWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -119,28 +122,30 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		521FE806B9E0899B00B3CE24 /* RowdyBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyBoard.swift; sourceTree = "<group>"; };
 		71E90F7419D006BEFCE2ADD2 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		79236A7936B7C263293B07B0 /* RowdyNativeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RowdyNativeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		805197178B255A85B29127E5 /* RowdyIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyIntents.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		998C3E155750A4B0F2ABF062 /* RowdyWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RowdyWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829304A04 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A4EC7D418A0BD5F4039B1972 /* RowdyNative.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyNative.swift; sourceTree = "<group>"; };
+		B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyShared.swift; sourceTree = "<group>"; };
+		B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyWidgets.swift; sourceTree = "<group>"; };
+		B1B2C3D4E5F6071829304B06 /* RowdyLiveActivity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RowdyLiveActivity.entitlements; sourceTree = "<group>"; };
 		BD6F2ADCF16842B5C2D1534F /* Signing.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = ../Signing.xcconfig; sourceTree = "<group>"; };
 		C33FABA98881DA4E98DDFAF2 /* RowdyPush.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyPush.swift; sourceTree = "<group>"; };
+		CA11C0DE0000000000000003 /* RowdyComplication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyComplication.swift; sourceTree = "<group>"; };
+		CA11C0DE0000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RowdyWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CDC0E7F2CA155B6B97E23DF6 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		D051FA8FD28651415E4CDE09 /* RowdyWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyWatchApp.swift; sourceTree = "<group>"; };
 		D07F2BE1DF445B23A05922AA /* RowdyAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyAttributes.swift; sourceTree = "<group>"; };
 		D2DCA907869EBBADC3C01E61 /* RowdyStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyStore.swift; sourceTree = "<group>"; };
 		E75CFFD17D19807533D248FF /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC770B6605FA9A5D82798EF7 /* RowdyLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyLiveActivity.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		A1B2C3D4E5F6071829304A04 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
-		B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyShared.swift; sourceTree = "<group>"; };
-		B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyWidgets.swift; sourceTree = "<group>"; };
-		B1B2C3D4E5F6071829304B06 /* RowdyLiveActivity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RowdyLiveActivity.entitlements; sourceTree = "<group>"; };
-		CA11C0DE0000000000000003 /* RowdyComplication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyComplication.swift; sourceTree = "<group>"; };
-		CA11C0DE0000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RowdyWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -278,6 +283,7 @@
 				B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */,
 				B1B2C3D4E5F6071829304B06 /* RowdyLiveActivity.entitlements */,
 				1188E2B2D5FEC8C06E251A85 /* Info.plist */,
+				521FE806B9E0899B00B3CE24 /* RowdyBoard.swift */,
 			);
 			path = RowdyLiveActivity;
 			sourceTree = "<group>";
@@ -288,16 +294,9 @@
 				D07F2BE1DF445B23A05922AA /* RowdyAttributes.swift */,
 				302883ED33541CC58DA5F5C9 /* WatchSnapshot.swift */,
 				B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */,
+				805197178B255A85B29127E5 /* RowdyIntents.swift */,
 			);
 			path = Shared;
-			sourceTree = "<group>";
-		};
-		FFF932D472A2D109823C4BBD /* watchOS */ = {
-			isa = PBXGroup;
-			children = (
-				CDC0E7F2CA155B6B97E23DF6 /* Foundation.framework */,
-			);
-			name = watchOS;
 			sourceTree = "<group>";
 		};
 		CA11C0DE0000000000000006 /* RowdyWatchWidgets */ = {
@@ -307,6 +306,14 @@
 				CA11C0DE0000000000000004 /* Info.plist */,
 			);
 			path = RowdyWatchWidgets;
+			sourceTree = "<group>";
+		};
+		FFF932D472A2D109823C4BBD /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				CDC0E7F2CA155B6B97E23DF6 /* Foundation.framework */,
+			);
+			name = watchOS;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -517,6 +524,7 @@
 				CA9986E7EAFE19BC5EDA2776 /* WatchBridge.swift in Sources */,
 				B1B2C3D4E5F6071829304B02 /* RowdyShared.swift in Sources */,
 				CED1333E3EB5816FF3D3FCAB /* WatchSnapshot.swift in Sources */,
+				FD6815D6D28003B92C31A9EB /* RowdyIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -530,6 +538,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CA11C0DE0000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA11C0DE0000000000000001 /* RowdyComplication.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D4576E7F57877F6CAE11677E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -538,14 +554,8 @@
 				A6B260A723E6B780FF1C3C96 /* RowdyAttributes.swift in Sources */,
 				B1B2C3D4E5F6071829304B03 /* RowdyShared.swift in Sources */,
 				B1B2C3D4E5F6071829304B05 /* RowdyWidgets.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CA11C0DE0000000000000007 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				CA11C0DE0000000000000001 /* RowdyComplication.swift in Sources */,
+				B3C2B7B43B52046CF6BC0970 /* RowdyIntents.swift in Sources */,
+				12D3AFB200F65B2E506565FF /* RowdyBoard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -597,10 +607,10 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = RowdyLiveActivity/RowdyLiveActivity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = NO;
-				CODE_SIGN_ENTITLEMENTS = RowdyLiveActivity/RowdyLiveActivity.entitlements;
 				INFOPLIST_FILE = RowdyLiveActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.1;
@@ -816,10 +826,10 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = RowdyLiveActivity/RowdyLiveActivity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = NO;
-				CODE_SIGN_ENTITLEMENTS = RowdyLiveActivity/RowdyLiveActivity.entitlements;
 				INFOPLIST_FILE = RowdyLiveActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.1;
@@ -843,31 +853,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-			};
-			name = Debug;
-		};
-		E50FFFFADCF7CD4AECD389E6 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Rowdy Cup";
-				INFOPLIST_KEY_WKApplication = YES;
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.rowdycup.app;
-				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
-				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = watchos;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "watchos watchsimulator";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = 11.0;
 			};
 			name = Debug;
 		};
@@ -906,6 +891,31 @@
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		E50FFFFADCF7CD4AECD389E6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Rowdy Cup";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.rowdycup.app;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				WATCHOS_DEPLOYMENT_TARGET = 11.0;

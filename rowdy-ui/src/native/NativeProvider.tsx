@@ -1,6 +1,6 @@
 import { App as CapacitorApp } from '@capacitor/app';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { buildMyMatches, buildTeeTimeReminders, buildWidgetData, pickMyMatch } from './widgetData';
+import { buildBoard, buildMyMatches, buildTeeTimeReminders, buildWidgetData, pickMyMatch } from './widgetData';
 import { NATIVE_PREFS_EVENT, teeTimeRemindersEnabled } from './nativePush';
 import { useAuth } from '../contexts/AuthContext';
 import { useTournamentContext } from '../contexts/TournamentContext';
@@ -25,25 +25,29 @@ function NativeSession({ children }: { children: ReactNode }) {
     if (authLoading || (user && loading)) return;
     void nativeTask(() => RowdyNative.setContext({ context })).catch(console.error);
   }, [context, authLoading, loading, user]);
-  // Names for the players in my matches (widgets, reminders).
+  // Names for every player in a match (widgets: my match, Round Board, Follow).
   const playerId = player?.id ?? null;
-  const myMatchPlayerIds = useMemo(() => {
-    if (!playerId) return [];
+  const matchPlayerIds = useMemo(() => {
     const out = new Set<string>();
     for (const matches of Object.values(data.matchesByRound)) {
       for (const m of matches) {
-        const all = [...(m.teamAPlayers ?? []), ...(m.teamBPlayers ?? [])].map((p) => p.playerId);
-        if (all.includes(playerId)) all.forEach((id) => id && out.add(id));
+        for (const p of [...(m.teamAPlayers ?? []), ...(m.teamBPlayers ?? [])]) if (p.playerId) out.add(p.playerId);
       }
     }
     return [...out].sort();
-  }, [data.matchesByRound, playerId]);
-  useEffect(() => { if (myMatchPlayerIds.length) ensurePlayers(myMatchPlayerIds); }, [myMatchPlayerIds, ensurePlayers]);
+  }, [data.matchesByRound]);
+  useEffect(() => { if (matchPlayerIds.length) ensurePlayers(matchPlayerIds); }, [matchPlayerIds, ensurePlayers]);
   const myMatches = useMemo(
     () => (playerId && tournament && data.tournament?.id === tournament.id
       ? buildMyMatches({ tournament, rounds: data.rounds, matchesByRound: data.matchesByRound }, playerId, players)
       : []),
     [playerId, tournament, data.tournament, data.rounds, data.matchesByRound, players]
+  );
+  const board = useMemo(
+    () => (tournament && data.tournament?.id === tournament.id
+      ? buildBoard({ tournament, rounds: data.rounds, matchesByRound: data.matchesByRound }, players)
+      : undefined),
+    [tournament, data.tournament, data.rounds, data.matchesByRound, players]
   );
 
   useEffect(() => {
@@ -57,9 +61,9 @@ function NativeSession({ children }: { children: ReactNode }) {
     void nativeTask(async () => {
       await RowdyNative.save({ context, snapshot });
       await RowdyNative.saveWatch({ context, snapshot: watchSnapshot(data, snapshot) });
-      await RowdyNative.saveWidget({ context, data: buildWidgetData(tournament, snapshot, live, myMatches) });
+      await RowdyNative.saveWidget({ context, data: buildWidgetData(tournament, snapshot, live, myMatches, board, playerId) });
     }).catch(console.error);
-  }, [context, authLoading, loading, tournament, data, myMatches]);
+  }, [context, authLoading, loading, tournament, data, myMatches, board, playerId]);
 
   // Tee-time reminders: reschedule whenever my matches or the preference change.
   const [prefsVersion, setPrefsVersion] = useState(0);

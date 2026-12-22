@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDoc, TournamentDoc } from "../types";
 import type { PlayerLookup } from "../contexts/TournamentContext";
-import { buildMyMatches, buildTeeTimeReminders, myStatusLine, pickMyMatch, teeTimeLabel, type MyMatch } from "./widgetData";
+import { buildBoard, buildMyMatches, buildTeeTimeReminders, myStatusLine, pickMyMatch, teeTimeLabel, widgetPlayers, type MyMatch } from "./widgetData";
 
 const tournament = { id: "t", name: "Cup", timeZone: "America/New_York", teamA: { name: "A" }, teamB: { name: "B" } } as unknown as TournamentDoc;
 const players = {
@@ -82,5 +82,44 @@ describe("pickMyMatch", () => {
     expect(pickMyMatch([m("done", "Won 3&2", true), m("next", null, false), m("later", null, false)])?.matchId).toBe("next");
     expect(pickMyMatch([m("r1", "Won", true), m("r2", "Lost", true)])?.matchId).toBe("r2");
     expect(pickMyMatch([])).toBeNull();
+  });
+});
+
+describe("round board", () => {
+  it("lists every round with matches, in match order, with status and venue day", () => {
+    const board = buildBoard(
+      {
+        tournament,
+        rounds: [{ id: "r1", day: 2, format: "twoManBestBall" }, { id: "empty", day: 3, format: "singles" }],
+        matchesByRound: {
+          r1: [
+            match({ id: "m2", matchNumber: 2, status: { leader: "teamB", margin: -2, thru: 12, dormie: false, closed: false } }),
+            match({ id: "m1", matchNumber: 1, teeTime: undefined }),
+          ],
+        },
+      },
+      players
+    );
+    expect(board.rounds).toEqual([{ id: "r1", title: "Round 2 · 2-Man Best Ball" }]);
+    expect(board.matches.map((m) => m.matchId)).toEqual(["m1", "m2"]);
+    expect(board.matches[0]).toMatchObject({ teeTime: null, teeDay: null, leader: null, margin: 0, thru: 0, closed: false, winner: null });
+    expect(board.matches[1]).toMatchObject({
+      roundId: "r1", teeTimeLabel: "9:40 AM", teeDay: "Sat", teamA: ["x", "y"], teamB: ["me", "pal"],
+      leader: "teamB", margin: 2, thru: 12,
+    });
+    expect(board.players.map((p) => p.id)).toEqual(["x", "pal", "y", "me"]);
+  });
+
+  it("adds a last initial only when first names collide", () => {
+    const lookup = {
+      a: { id: "a", displayName: "Mike Adams" },
+      b: { id: "b", displayName: "Mike Brown" },
+      c: { id: "c", displayName: "Cher" },
+    } as unknown as PlayerLookup;
+    expect(widgetPlayers(["a", "b", "c", "a"], lookup)).toEqual([
+      { id: "c", name: "Cher", fullName: "Cher" },
+      { id: "a", name: "Mike A.", fullName: "Mike Adams" },
+      { id: "b", name: "Mike B.", fullName: "Mike Brown" },
+    ]);
   });
 });

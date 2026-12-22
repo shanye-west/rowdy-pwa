@@ -40,12 +40,43 @@ struct WidgetData: Codable, Hashable {
     let teamB: String
     let colorA: String
     let colorB: String
-    let pointsA: Double            // confirmed
-    let pointsB: Double
-    let liveA: Double              // confirmed + in-progress
-    let liveB: Double
-    let updatedAt: Double          // epoch ms
+    var pointsA: Double            // confirmed
+    var pointsB: Double
+    var liveA: Double              // confirmed + in-progress
+    var liveB: Double
+    var updatedAt: Double          // epoch ms
     let myMatches: [MyMatch]
+
+    // Round Board + "Follow" widgets. Optional so data saved by older builds still decodes.
+    struct Round: Codable, Hashable {
+        let id: String
+        let title: String          // "Round 2 · Singles"
+    }
+    struct Player: Codable, Hashable {
+        let id: String
+        let name: String           // "Bob" / "Mike A."
+        let fullName: String
+    }
+    struct BoardMatch: Codable, Hashable {
+        let matchId: String
+        let roundId: String
+        let matchNumber: Int?
+        let teeTime: Double?       // epoch ms
+        let teeTimeLabel: String?
+        let teeDay: String?        // "Sat"
+        let teamA: [String]        // playerIds
+        let teamB: [String]
+        var leader: String?        // "teamA" | "teamB"
+        var margin: Int
+        var thru: Int
+        var dormie: Bool
+        var closed: Bool
+        var winner: String?        // "teamA" | "teamB" | "AS"
+    }
+    var myPlayerId: String?
+    var rounds: [Round]?
+    var matches: [BoardMatch]?
+    var players: [Player]?
 }
 
 func rowdyPoints(_ value: Double) -> String {

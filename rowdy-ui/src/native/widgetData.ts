@@ -4,7 +4,7 @@
  */
 import type { MatchDoc, RoundDoc, TournamentDoc } from "../types";
 import type { PlayerLookup } from "../contexts/TournamentContext";
-import { teeTimeToMillis } from "../utils";
+import { formatRoundType, teeTimeToMillis } from "../utils";
 import { EVENT_TIME_ZONE } from "../utils/timeZone";
 import type { StandingsSnapshot } from "./standings";
 
@@ -22,6 +22,35 @@ export interface MyMatch {
   closed: boolean;
 }
 
+/** One match on the Round Board widget, sides as stored (teamA = left). */
+export interface BoardMatch {
+  matchId: string;
+  roundId: string;
+  matchNumber: number | null;
+  teeTime: number | null;
+  teeTimeLabel: string | null;
+  teeDay: string | null; // "Sat" (venue day)
+  teamA: string[]; // playerIds
+  teamB: string[];
+  leader: Side | null;
+  margin: number;
+  thru: number;
+  dormie: boolean;
+  closed: boolean;
+  winner: Side | "AS" | null;
+}
+
+export interface BoardRound {
+  id: string;
+  title: string; // "Round 2 · Singles"
+}
+
+export interface WidgetPlayer {
+  id: string;
+  name: string; // "Bob" (last initial added when two share a first name)
+  fullName: string;
+}
+
 export interface WidgetData {
   tournamentId: string;
   tournamentName: string;
@@ -35,6 +64,17 @@ export interface WidgetData {
   liveB: number;
   updatedAt: number;
   myMatches: MyMatch[];
+  /** Everything below feeds the Round Board and "Follow" widgets. */
+  myPlayerId: string | null;
+  rounds: BoardRound[];
+  matches: BoardMatch[];
+  players: WidgetPlayer[];
+}
+
+export interface Board {
+  rounds: BoardRound[];
+  matches: BoardMatch[];
+  players: WidgetPlayer[];
 }
 
 export interface TeeTimeReminder {
@@ -124,11 +164,79 @@ export function buildMyMatches(
   return out;
 }
 
+/** Short display names: first name, plus last initial when two players share it. */
+export function widgetPlayers(playerIds: string[], players: PlayerLookup): WidgetPlayer[] {
+  const named = [...new Set(playerIds)].map((id) => {
+    const fullName = (players[id]?.displayName ?? "").trim();
+    const parts = fullName.split(/\s+/).filter(Boolean);
+    return { id, fullName: fullName || "?", first: parts[0] ?? "?", initial: parts.length > 1 ? parts[parts.length - 1][0] : "" };
+  });
+  const counts = new Map<string, number>();
+  for (const p of named) counts.set(p.first, (counts.get(p.first) ?? 0) + 1);
+  return named
+    .map(({ id, fullName, first, initial }) => ({
+      id,
+      fullName,
+      name: (counts.get(first) ?? 0) > 1 && initial ? `${first} ${initial}.` : first,
+    }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+}
+
+/** Every round and match of the tournament, for the Round Board / Follow widgets. */
+export function buildBoard(
+  input: {
+    tournament: TournamentDoc;
+    rounds: Pick<RoundDoc, "id" | "day" | "format">[];
+    matchesByRound: Record<string, MatchDoc[]>;
+  },
+  players: PlayerLookup
+): Board {
+  const timeZone = input.tournament.timeZone || EVENT_TIME_ZONE;
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone });
+  const rounds: BoardRound[] = [];
+  const matches: BoardMatch[] = [];
+  const everyone: string[] = [];
+  input.rounds.forEach((round, index) => {
+    const list = [...(input.matchesByRound[round.id] ?? [])].sort((a, b) => (a.matchNumber ?? 0) - (b.matchNumber ?? 0));
+    if (!list.length) return;
+    rounds.push({
+      id: round.id,
+      title: [`Round ${round.day ?? index + 1}`, round.format ? formatRoundType(round.format) : null].filter(Boolean).join(" · "),
+    });
+    for (const m of list) {
+      const teamA = ids(m.teamAPlayers);
+      const teamB = ids(m.teamBPlayers);
+      everyone.push(...teamA, ...teamB);
+      const teeTime = teeTimeToMillis(m.teeTime, timeZone);
+      const s = m.status;
+      matches.push({
+        matchId: m.id,
+        roundId: round.id,
+        matchNumber: m.matchNumber ?? null,
+        teeTime,
+        teeTimeLabel: teeTimeLabel(m.teeTime, timeZone),
+        teeDay: teeTime === null ? null : weekday.format(teeTime),
+        teamA,
+        teamB,
+        leader: s?.leader ?? null,
+        margin: Math.abs(s?.margin ?? 0),
+        thru: s?.thru ?? 0,
+        dormie: s?.dormie === true,
+        closed: s?.closed === true,
+        winner: m.result?.winner ?? null,
+      });
+    }
+  });
+  return { rounds, matches, players: widgetPlayers(everyone, players) };
+}
+
 export function buildWidgetData(
   tournament: TournamentDoc,
   snapshot: StandingsSnapshot,
   live: { liveA: number; liveB: number },
-  myMatches: MyMatch[]
+  myMatches: MyMatch[],
+  board: Board = { rounds: [], matches: [], players: [] },
+  myPlayerId: string | null = null
 ): WidgetData {
   const hex = (c: unknown) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c : "");
   return {
@@ -144,6 +252,10 @@ export function buildWidgetData(
     liveB: live.liveB,
     updatedAt: snapshot.updatedAt,
     myMatches,
+    myPlayerId,
+    rounds: board.rounds,
+    matches: board.matches,
+    players: board.players,
   };
 }
 

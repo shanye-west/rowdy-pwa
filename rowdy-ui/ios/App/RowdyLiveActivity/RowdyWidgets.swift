@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -6,14 +7,17 @@ import WidgetKit
 struct RowdyWidgetBundle: WidgetBundle {
     var body: some Widget {
         RowdyScoreWidget()
+        RowdyBoardWidget()
         RowdyLiveActivity()
         RowdyMatchLiveActivity()
+        RowdyMyMatchControl()
+        RowdyStandingsControl()
     }
 }
 
 // MARK: - Firestore REST (public-read rounds/matches; no sign-in needed)
 
-private enum FirestoreREST {
+enum FirestoreREST {
     static let base = "https://firestore.googleapis.com/v1/projects/rowdy-pwa/databases/(default)/documents"
 
     static func number(_ value: Any?) -> Double {
@@ -70,6 +74,45 @@ private enum FirestoreREST {
     }
 }
 
+extension FirestoreREST {
+    struct LiveStatus {
+        let leader: String?
+        let margin: Int
+        let thru: Int
+        let dormie: Bool
+        let closed: Bool
+        let winner: String?
+    }
+
+    /// Live status of every match in a round, keyed by match id.
+    static func roundStatuses(roundId: String) async -> [String: LiveStatus]? {
+        guard let url = URL(string: "\(base):runQuery") else { return nil }
+        let body: [String: Any] = ["structuredQuery": [
+            "from": [["collectionId": "matches"]],
+            "where": ["fieldFilter": ["field": ["fieldPath": "roundId"], "op": "EQUAL", "value": ["stringValue": roundId]]],
+            "select": ["fields": [["fieldPath": "status"], ["fieldPath": "result"]]],
+        ]]
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
+        var out: [String: LiveStatus] = [:]
+        for row in rows {
+            guard let doc = row["document"] as? [String: Any], let name = doc["name"] as? String else { continue }
+            let fields = doc["fields"] as? [String: Any] ?? [:]
+            let status = map(fields["status"])
+            let id = String(name.split(separator: "/").last ?? "")
+            out[id] = LiveStatus(leader: string(status["leader"]), margin: Int(abs(number(status["margin"]))),
+                                 thru: Int(number(status["thru"])), dormie: bool(status["dormie"]),
+                                 closed: bool(status["closed"]), winner: string(map(fields["result"])["winner"]))
+        }
+        return out
+    }
+}
+
 /// Match status from one side's point of view: "2 UP thru 12", "Won 3&2".
 enum MatchText {
     static func line(leader: String?, margin: Int, thru: Int, closed: Bool, winner: String?, myTeam: String) -> String? {
@@ -85,53 +128,132 @@ enum MatchText {
     }
 }
 
-// MARK: - Cup score widget (Home Screen + Lock Screen)
+// MARK: - Cup score widget (Home Screen + Lock Screen), follows you or a friend
+
+/// A match from the followed player's side.
+struct Followed: Hashable {
+    let matchId: String
+    let title: String          // "Round 2 · Match 3"
+    let teeTime: Date?
+    let teeTimeLabel: String?
+    let teeDay: String?        // "Sat"
+    let side: String           // followed player's team
+    let partners: String
+    let opponents: String
+    var status: String?        // "2 UP thru 12"; nil until it starts
+    var closed: Bool
+}
+
+extension WidgetData {
+    /// id -> short name ("Bob", "Mike A.").
+    var nameById: [String: String] {
+        Dictionary((players ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Every match the player is in, in round / match order, from their side.
+    /// nil when this data predates the board fields (older app build).
+    func followed(playerId: String) -> [Followed]? {
+        guard let matches, let rounds else { return nil }
+        let names = nameById
+        let order = Dictionary(rounds.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let roundName = Dictionary(rounds.map { ($0.id, $0.title.components(separatedBy: " · ").first ?? $0.title) },
+                                   uniquingKeysWith: { a, _ in a })
+        func join(_ ids: [String]) -> String { ids.map { names[$0] ?? "?" }.joined(separator: " & ") }
+        return matches
+            .filter { $0.teamA.contains(playerId) || $0.teamB.contains(playerId) }
+            .sorted { (order[$0.roundId] ?? 0, $0.matchNumber ?? 0) < (order[$1.roundId] ?? 0, $1.matchNumber ?? 0) }
+            .map { m in
+                let side = m.teamA.contains(playerId) ? "teamA" : "teamB"
+                let title = [roundName[m.roundId], m.matchNumber.map { "Match \($0)" }].compactMap { $0 }.joined(separator: " · ")
+                return Followed(
+                    matchId: m.matchId, title: title.isEmpty ? "Match" : title,
+                    teeTime: m.teeTime.map { Date(timeIntervalSince1970: $0 / 1000) },
+                    teeTimeLabel: m.teeTimeLabel, teeDay: m.teeDay, side: side,
+                    partners: join(side == "teamA" ? m.teamA : m.teamB),
+                    opponents: join(side == "teamA" ? m.teamB : m.teamA),
+                    status: MatchText.line(leader: m.leader, margin: m.margin, thru: m.thru, closed: m.closed,
+                                           winner: m.winner, myTeam: side),
+                    closed: m.closed)
+            }
+    }
+
+    /// The signed-in player's matches (falls back to the older myMatches list).
+    var myFollowed: [Followed] {
+        if let me = myPlayerId, let list = followed(playerId: me) { return list }
+        return myMatches.map {
+            Followed(matchId: $0.matchId, title: $0.title, teeTime: $0.teeTime.map { Date(timeIntervalSince1970: $0 / 1000) },
+                     teeTimeLabel: $0.teeTimeLabel, teeDay: nil, side: $0.myTeam, partners: $0.partners,
+                     opponents: $0.opponents, status: $0.status, closed: $0.closed)
+        }
+    }
+}
 
 struct ScoreEntry: TimelineEntry {
     let date: Date
     let data: WidgetData?
-    /// The match to feature: in progress, else the next tee time.
-    let match: WidgetData.MyMatch?
+    /// The match to feature: in progress, else the next tee time, else the last result.
+    let match: Followed?
     let matchLine: String?
+    /// Followed player's name; nil when following yourself.
+    var who: String? = nil
 }
 
-struct ScoreProvider: TimelineProvider {
-    func placeholder(in context: Context) -> ScoreEntry { ScoreEntry(date: .now, data: .sample, match: nil, matchLine: nil) }
-
-    func getSnapshot(in context: Context, completion: @escaping (ScoreEntry) -> Void) {
-        completion(ScoreEntry(date: .now, data: RowdyShared.widgetData ?? .sample, match: nil, matchLine: nil))
+struct ScoreProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> ScoreEntry {
+        ScoreEntry(date: .now, data: .sample, match: WidgetData.sample.myFollowed.first, matchLine: "2 UP thru 12")
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<ScoreEntry>) -> Void) {
-        Task {
-            guard var data = RowdyShared.widgetData else {
-                completion(Timeline(entries: [ScoreEntry(date: .now, data: nil, match: nil, matchLine: nil)], policy: .after(.now.addingTimeInterval(3600))))
-                return
-            }
-            // Fresh standings even while the app is closed.
-            if let s = await FirestoreREST.standings(tournamentId: data.tournamentId) {
-                data = data.with(pointsA: s.pointsA, pointsB: s.pointsB, liveA: s.liveA, liveB: s.liveB)
-            }
-            let now = Date()
-            let upcoming = data.myMatches.filter { !$0.closed }
-            // Started = has a status, or the tee time has passed.
-            let current = upcoming.first { $0.status != nil || ($0.teeTime.map { Date(timeIntervalSince1970: $0 / 1000) <= now } ?? false) }
-            var line: String?
-            var featured = current ?? upcoming.min { ($0.teeTime ?? .infinity) < ($1.teeTime ?? .infinity) }
-            if let match = current, let live = await FirestoreREST.matchStatus(matchId: match.matchId, myTeam: match.myTeam) {
-                line = live.text
-                if live.closed { featured = match }
-            }
-            var entries = [ScoreEntry(date: now, data: data, match: featured, matchLine: line ?? featured?.status)]
-            // Flip to "on the course" at the next tee time without waiting for a refresh.
-            if current == nil, let next = featured, let tee = next.teeTime {
-                let at = Date(timeIntervalSince1970: tee / 1000)
-                if at > now { entries.append(ScoreEntry(date: at, data: data, match: next, matchLine: nil)) }
-            }
-            // Refresh often while a match is underway, otherwise hourly.
-            let refresh = now.addingTimeInterval(current != nil ? 15 * 60 : 60 * 60)
-            completion(Timeline(entries: entries, policy: .after(refresh)))
+    func snapshot(for configuration: RowdyFollowIntent, in context: Context) async -> ScoreEntry {
+        let data = RowdyShared.widgetData ?? .sample
+        let (list, who) = Self.matches(data, configuration)
+        let match = Self.feature(list, now: .now).match
+        return ScoreEntry(date: .now, data: data, match: match, matchLine: match?.status, who: who)
+    }
+
+    func timeline(for configuration: RowdyFollowIntent, in context: Context) async -> Timeline<ScoreEntry> {
+        guard var data = RowdyShared.widgetData else {
+            return Timeline(entries: [ScoreEntry(date: .now, data: nil, match: nil, matchLine: nil)], policy: .after(.now.addingTimeInterval(3600)))
         }
+        // Fresh standings even while the app is closed.
+        if let s = await FirestoreREST.standings(tournamentId: data.tournamentId) {
+            data = data.with(pointsA: s.pointsA, pointsB: s.pointsB, liveA: s.liveA, liveB: s.liveB)
+        }
+        let now = Date()
+        let (list, who) = Self.matches(data, configuration)
+        var (featured, underway) = Self.feature(list, now: now)
+        if underway, let match = featured, let live = await FirestoreREST.matchStatus(matchId: match.matchId, myTeam: match.side) {
+            featured?.status = live.text
+            featured?.closed = live.closed
+        }
+        var entries = [ScoreEntry(date: now, data: data, match: featured, matchLine: featured?.status, who: who)]
+        var refresh = now.addingTimeInterval(underway ? 15 * 60 : 60 * 60)
+        if !underway, let next = featured, !next.closed, let tee = next.teeTime, tee > now {
+            // Switch to the live countdown a day out, and to "on the course" at the tee time.
+            let dayOut = tee.addingTimeInterval(-24 * 3600)
+            if dayOut > now { entries.append(ScoreEntry(date: dayOut, data: data, match: next, matchLine: nil, who: who)) }
+            entries.append(ScoreEntry(date: tee, data: data, match: next, matchLine: nil, who: who))
+            refresh = min(refresh, tee.addingTimeInterval(10 * 60))
+        }
+        return Timeline(entries: entries, policy: .after(refresh))
+    }
+
+    /// The followed player's matches and display name (nil = you).
+    private static func matches(_ data: WidgetData, _ configuration: RowdyFollowIntent) -> ([Followed], String?) {
+        guard let player = configuration.player, player.id != FollowPlayerEntity.meId, player.id != data.myPlayerId else {
+            return (data.myFollowed, nil)
+        }
+        return (data.followed(playerId: player.id) ?? [], data.nameById[player.id] ?? player.name)
+    }
+
+    /// In progress (has a status or its tee time has passed), else the next
+    /// unfinished match, else the most recent result.
+    private static func feature(_ list: [Followed], now: Date) -> (match: Followed?, underway: Bool) {
+        let open = list.filter { !$0.closed }
+        if let current = open.first(where: { $0.status != nil || ($0.teeTime.map { $0 <= now } ?? false) }) {
+            return (current, true)
+        }
+        let next = open.min { ($0.teeTime ?? .distantFuture) < ($1.teeTime ?? .distantFuture) }
+        return (next ?? list.last, false)
     }
 }
 
@@ -143,13 +265,39 @@ extension WidgetData {
                           partners: "You & Partner", opponents: "Them & Them", status: "2 UP thru 12", closed: false)])
 
     func with(pointsA: Double, pointsB: Double, liveA: Double, liveB: Double) -> WidgetData {
-        WidgetData(tournamentId: tournamentId, tournamentName: tournamentName, teamA: teamA, teamB: teamB, colorA: colorA,
-                   colorB: colorB, pointsA: pointsA, pointsB: pointsB, liveA: liveA, liveB: liveB,
-                   updatedAt: Date().timeIntervalSince1970 * 1000, myMatches: myMatches)
+        var copy = self
+        copy.pointsA = pointsA; copy.pointsB = pointsB; copy.liveA = liveA; copy.liveB = liveB
+        copy.updatedAt = Date().timeIntervalSince1970 * 1000
+        return copy
     }
 }
 
-private let navy = Color(red: 0.07, green: 0.14, blue: 0.28)
+/// Tap-to-refresh on the widgets: WidgetKit reloads the timeline after it runs.
+struct RefreshRowdyWidgetsIntent: AppIntent {
+    static let title: LocalizedStringResource = "Refresh Rowdy Cup"
+    static let isDiscoverable = false
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+/// Small "3:42 ↻" control in a widget's header.
+struct RefreshButton: View {
+    let date: Date
+    var body: some View {
+        Button(intent: RefreshRowdyWidgetsIntent()) {
+            HStack(spacing: 3) {
+                Text(date, style: .time).font(.system(size: 10)).monospacedDigit()
+                Image(systemName: "arrow.clockwise").font(.system(size: 10, weight: .bold))
+            }
+            .opacity(0.6)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Refresh")
+    }
+}
+
+let navy = Color(red: 0.07, green: 0.14, blue: 0.28)
 
 struct ScoreWidgetView: View {
     @Environment(\.widgetFamily) private var family
@@ -174,14 +322,14 @@ struct ScoreWidgetView: View {
                     }
                 case .systemMedium:
                     HStack(spacing: 14) {
-                        score(data)
+                        score(data, footer: false)
                         if entry.match != nil {
                             Divider().overlay(.white.opacity(0.3))
                             matchLines(compact: false).frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 default:
-                    score(data)
+                    score(data, footer: true)
                 }
             } else {
                 VStack(spacing: 4) {
@@ -198,14 +346,37 @@ struct ScoreWidgetView: View {
         name.split(separator: " ").first.map(String.init) ?? name
     }
 
-    private func score(_ data: WidgetData) -> some View {
+    /// Countdown within a day ("Tee in 1:24:10"), otherwise the day and time.
+    private func upcomingTee(_ match: Followed) -> Date? {
+        guard !match.closed, match.status == nil, let tee = match.teeTime, tee > entry.date else { return nil }
+        return tee
+    }
+    private func isSoon(_ tee: Date) -> Bool { tee.timeIntervalSince(entry.date) <= 24 * 3600 }
+
+    @ViewBuilder private func teeText(_ match: Followed, _ tee: Date) -> some View {
+        if isSoon(tee) {
+            Text("Tee in \(tee, style: .timer)").monospacedDigit()
+        } else {
+            Text(["Tee", match.teeDay, match.teeTimeLabel].compactMap { $0 }.joined(separator: " "))
+        }
+    }
+
+    private func score(_ data: WidgetData, footer: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(data.tournamentName.uppercased()).font(.caption2).bold().lineLimit(1).opacity(0.8)
+            HStack(spacing: 4) {
+                Text(data.tournamentName.uppercased()).font(.caption2).bold().lineLimit(1).minimumScaleFactor(0.7).opacity(0.8)
+                Spacer(minLength: 2)
+                RefreshButton(date: entry.date)
+            }
             Spacer(minLength: 0)
             teamRow(data.teamA, data.liveA, Color(rowdyHex: data.colorA) ?? .white)
             teamRow(data.teamB, data.liveB, Color(rowdyHex: data.colorB) ?? .white)
             Spacer(minLength: 0)
-            if data.liveA != data.pointsA || data.liveB != data.pointsB {
+            if footer, let match = entry.match, let tee = upcomingTee(match), isSoon(tee) {
+                teeText(match, tee).font(.caption2).bold().lineLimit(1).opacity(0.85)
+            } else if footer, let match = entry.match, !match.closed, let line = entry.matchLine {
+                Text("\(entry.who ?? "You"): \(line)").font(.caption2).bold().lineLimit(1).minimumScaleFactor(0.8).opacity(0.85)
+            } else if data.liveA != data.pointsA || data.liveB != data.pointsB {
                 Text("Final pts \(rowdyPoints(data.pointsA))–\(rowdyPoints(data.pointsB))").font(.caption2).opacity(0.7)
             }
         }
@@ -221,36 +392,52 @@ struct ScoreWidgetView: View {
         }
     }
 
+    @ViewBuilder private func headline(_ match: Followed) -> some View {
+        if let tee = upcomingTee(match) {
+            teeText(match, tee)
+        } else {
+            Text(entry.matchLine ?? match.title)
+        }
+    }
+
     @ViewBuilder private func matchLines(compact: Bool) -> some View {
         if let match = entry.match {
-            let headline = entry.matchLine
-                ?? match.teeTimeLabel.map { "Tee \($0)" }
-                ?? match.title
             if compact {
-                Text(headline).font(.caption).lineLimit(1)
+                HStack(spacing: 3) {
+                    if let who = entry.who { Text("\(who):").bold() }
+                    headline(match)
+                }
+                .font(.caption).lineLimit(1)
                 Text("vs \(match.opponents)").font(.caption2).lineLimit(1).opacity(0.8)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("YOUR MATCH").font(.caption2).bold().opacity(0.7)
-                    Text(headline).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(entry.who.map { "\($0.uppercased())'S MATCH" } ?? "YOUR MATCH").font(.caption2).bold().opacity(0.7)
+                    headline(match).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    if let tee = upcomingTee(match), !isSoon(tee) {
+                        Text("Starts in \(tee, style: .relative)").font(.caption2).lineLimit(1).opacity(0.75)
+                    }
                     Text(match.title).font(.caption).lineLimit(1).opacity(0.85)
-                    Text("vs \(match.opponents)").font(.caption).lineLimit(2).opacity(0.85)
+                    if entry.who != nil {
+                        Text("\(match.partners) vs \(match.opponents)").font(.caption).lineLimit(2).opacity(0.85)
+                    } else {
+                        Text("vs \(match.opponents)").font(.caption).lineLimit(2).opacity(0.85)
+                    }
                 }
                 .foregroundStyle(.white)
             }
         } else if compact {
-            Text("No match scheduled").font(.caption2).opacity(0.8)
+            Text(entry.who.map { "No match for \($0)" } ?? "No match scheduled").font(.caption2).opacity(0.8)
         }
     }
 }
 
 struct RowdyScoreWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: RowdyShared.widgetKind, provider: ScoreProvider()) { entry in
+        AppIntentConfiguration(kind: RowdyShared.widgetKind, intent: RowdyFollowIntent.self, provider: ScoreProvider()) { entry in
             ScoreWidgetView(entry: entry)
         }
         .configurationDisplayName("Rowdy Cup")
-        .description("The Cup score, plus your match and next tee time.")
+        .description("The Cup score, plus your match — or a friend's — with a tee-time countdown. Long-press → Edit Widget to choose who to follow.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
     }
 }
