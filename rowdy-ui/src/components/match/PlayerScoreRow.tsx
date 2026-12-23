@@ -1,3 +1,4 @@
+import { isAfterClose } from "../../utils/matchScoring";
 import React, { memo } from "react";
 import { ScoreInputCell } from "./ScoreInputCell";
 import type { HoleInputLoose } from "../../types";
@@ -37,6 +38,8 @@ export interface PlayerScoreRowProps {
   totalScore: number | null;
   /** 0-indexed hole where match closed (null if match ongoing or went to 18) */
   closingHole?: number | null;
+  /** First hole played (default 1). */
+  startHole?: number;
 }
 
 /** Memoized player score row - renders 18 ScoreInputCells + totals */
@@ -61,6 +64,7 @@ export const PlayerScoreRow = memo(function PlayerScoreRow({
   inTotal,
   totalScore,
   closingHole,
+  startHole = 1,
 }: PlayerScoreRowProps) {
   // Team B last row has thicker border
   const rowClassName = isTeamB && isLastOfTeam 
@@ -80,7 +84,7 @@ export const PlayerScoreRow = memo(function PlayerScoreRow({
       {/* Front 9 holes */}
       {holes.slice(0, 9).map((h, i) => {
         const holeIdx = i;
-        const isPostMatch = closingHole != null && holeIdx > closingHole;
+        const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
         
         let cellClass = "p-0.5";
         if (isPostMatch) cellClass += " bg-muted/60";
@@ -116,7 +120,7 @@ export const PlayerScoreRow = memo(function PlayerScoreRow({
       {/* Back 9 holes - post-match cells have border and tint */}
       {holes.slice(9, 18).map((h, i) => {
         const holeIdx = 9 + i;
-        const isPostMatch = closingHole != null && holeIdx > closingHole;
+        const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
         
         // Build class: first hole of back 9 gets border, first post-match gets thick colored border
         let cellClass = "p-0.5";

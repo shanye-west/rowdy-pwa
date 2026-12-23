@@ -158,6 +158,7 @@ describe("my-match Live Activity extras", () => {
     const holes = Array.from({ length: 18 }, (_, i) => ({ number: i + 1, par: i === 9 ? 5 : 4 }));
     expect(nextHoleInfo(9, false, holes)).toEqual({ nextHole: 10, nextPar: 5 });
     expect(nextHoleInfo(0, false, holes)).toEqual({ nextHole: 1, nextPar: 4 });
+    expect(nextHoleInfo(6, false, undefined, 13)).toEqual({ nextHole: 1, nextPar: null });
     expect(nextHoleInfo(14, true, holes)).toEqual({ nextHole: null, nextPar: null });
     expect(nextHoleInfo(18, false, holes)).toEqual({ nextHole: null, nextPar: null });
     expect(nextHoleInfo(3, false, undefined)).toEqual({ nextHole: 4, nextPar: null });

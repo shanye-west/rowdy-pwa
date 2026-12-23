@@ -20,6 +20,7 @@ import OfflineImage from "../components/OfflineImage";
 import PlayerAvatar from "../components/PlayerAvatar";
 import { MatchStatusBadge } from "../components/MatchStatusBadge";
 import { getMatchCardStyles } from "../utils/matchCardStyles";
+import { normalizeStartHole } from "../utils/matchScoring";
 import { HoleByHoleTracker } from "../components/HoleByHoleTracker";
 import { RoundPageSkeleton } from "../components/Skeleton";
 // Badge removed from this file (was used for matches pill)
@@ -393,6 +394,7 @@ function RoundComponent() {
                         format={round?.format || null}
                         teamAColor={teamAColor}
                         teamBColor={teamBColor}
+                        startHole={normalizeStartHole(round?.startHole)}
                       />
                     </div>
                   </div>

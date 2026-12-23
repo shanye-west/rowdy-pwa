@@ -107,6 +107,8 @@ export interface RoundUpdates {
   pairingDraftDisabled?: boolean;
   /** Lift the A/A + D/D pairing rule in the draft and planning boards. */
   allowSameTierPairs?: boolean;
+  /** First hole played (1-18). Absent = 1. */
+  startHole?: number;
   skinsGrossPot?: number;
   skinsNetPot?: number;
   skinsHandicapPercent?: number;

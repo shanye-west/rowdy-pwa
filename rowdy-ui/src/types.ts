@@ -256,6 +256,8 @@ export type RoundDoc = {
   pairingDraftDisabled?: boolean;
   /** Lifts the "no two A-tier / no two D-tier" pairing rule in the draft and plans. */
   allowSameTierPairs?: boolean;
+  /** First hole played (1-18). Absent = 1. Set when a round tees off elsewhere. */
+  startHole?: number;
   
   // Legacy: embedded course data (may not be present)
   course?: {
@@ -427,6 +429,7 @@ export type MatchDoc = {
     courseId?: string;
     pointsValue?: number;
     day?: number;
+    startHole?: number;
   };
 };
 

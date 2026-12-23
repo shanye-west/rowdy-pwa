@@ -101,6 +101,8 @@ export interface RoundUpdates {
   trackDrives?: boolean;
   pairingDraftDisabled?: boolean;
   allowSameTierPairs?: boolean;
+  /** First hole played (1-18). Absent = 1. */
+  startHole?: number;
   skinsGrossPot?: number;
   skinsNetPot?: number;
   skinsHandicapPercent?: number;

@@ -11,9 +11,11 @@ export type MatchFlowGraphProps = {
    * captains' match passes the running margin a round started from.
    */
   startMargin?: number;
+  /** First hole played (default 1); only relabels the x-axis. */
+  startHole?: number;
 };
 
-export function MatchFlowGraph({ marginHistory, teamAColor, teamBColor, teamALogo, teamBLogo, startMargin = 0 }: MatchFlowGraphProps) {
+export function MatchFlowGraph({ marginHistory, teamAColor, teamBColor, teamALogo, teamBLogo, startMargin = 0, startHole = 1 }: MatchFlowGraphProps) {
   // Chart dimensions
   const height = 140;
   const padding = { top: 20, right: 8, bottom: 25, left: 12 }; // left padding for logos
@@ -199,7 +201,7 @@ export function MatchFlowGraph({ marginHistory, teamAColor, teamBColor, teamALog
       fontSize={9}
       fill="#94a3b8"
     >
-      {hole}
+      {((startHole - 1 + hole - 1) % 18) + 1}
     </text>
   ));
 

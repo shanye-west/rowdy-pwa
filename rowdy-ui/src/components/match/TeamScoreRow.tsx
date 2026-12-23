@@ -1,3 +1,4 @@
+import { isAfterClose } from "../../utils/matchScoring";
 import { memo } from "react";
 import type { HoleData } from "./PlayerScoreRow";
 
@@ -13,6 +14,8 @@ export interface TeamScoreRowProps {
   totalScore: number | null;
   /** 0-indexed hole where match closed (null if went to 18) */
   closingHole?: number | null;
+  /** First hole played (default 1). */
+  startHole?: number;
 }
 
 /**
@@ -29,6 +32,7 @@ export const TeamScoreRow = memo(function TeamScoreRow({
   inTotal,
   totalScore,
   closingHole,
+  startHole = 1,
 }: TeamScoreRowProps) {
   return (
     <tr style={{ backgroundColor: teamColor }}>
@@ -41,7 +45,7 @@ export const TeamScoreRow = memo(function TeamScoreRow({
       {/* Front 9 low score */}
       {holes.slice(0, 9).map((h, i) => {
         const holeIdx = i;
-        const isPostMatch = closingHole != null && holeIdx > closingHole;
+        const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
         const lowScore = getTeamLowScore(h, team);
         return (
           <td 
@@ -65,7 +69,7 @@ export const TeamScoreRow = memo(function TeamScoreRow({
       {/* Back 9 low score - post-match cells have border and tint */}
       {holes.slice(9, 18).map((h, i) => {
         const holeIdx = 9 + i;
-        const isPostMatch = closingHole != null && holeIdx > closingHole;
+        const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
         const lowScore = getTeamLowScore(h, team);
         
         // Build class: first hole gets border, post-match gets muted text

@@ -30,6 +30,9 @@ import {
   defaultStatus 
 } from "./helpers/matchHelpers.js";
 import {
+  holesInPlayOrder,
+  normalizeStartHole,
+  playPosition,
   summarize,
   buildStatusAndResult,
   decideHole,
@@ -292,12 +295,16 @@ export const computeMatchOnWrite = onDocumentWritten({ document: "matches/{match
   let format: RoundFormat;
   if (haveCachedRound) {
     format = cached.format as RoundFormat;
-    roundData = { courseId: cached.courseId, pointsValue: cached.pointsValue, day: cached.day };
+    roundData = { courseId: cached.courseId, pointsValue: cached.pointsValue, day: cached.day, startHole: cached.startHole };
   } else {
     const rSnap = await db.collection("rounds").doc(roundId).get();
     roundData = rSnap.data() || {};
     format = (roundData?.format as RoundFormat) || "twoManBestBall";
   }
+
+  // Caches written before startHole existed lack it, which means hole 1:
+  // updateRound clears the cache whenever a start hole is set.
+  const startHole = normalizeStartHole(roundData.startHole);
 
   const matchRef = event.data!.after.ref;
 
@@ -315,7 +322,7 @@ export const computeMatchOnWrite = onDocumentWritten({ document: "matches/{match
     const curHolesSig = JSON.stringify(cur.holes || {});
     if (cur._computeSig === curHolesSig) return; // derived state already current
 
-    const summary = summarize(format, cur);
+    const summary = summarize(format, cur, startHole);
     const { status, result } = buildStatusAndResult(summary);
 
     // Check if all 18 holes have scores entered
@@ -365,6 +372,7 @@ export const computeMatchOnWrite = onDocumentWritten({ document: "matches/{match
         courseId: roundData?.courseId,
         pointsValue: roundData?.pointsValue ?? 1,
         day: roundData?.day ?? 0,
+        startHole,
       },
     };
 
@@ -418,6 +426,7 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
   let points = cachedData.pointsValue ?? 1;
   let courseId = cachedData.courseId || "";
   let day = cachedData.day ?? 0;
+  let startHole = normalizeStartHole(cachedData.startHole);
 
   // Only fetch round if cached data is incomplete (fallback for old matches)
   const needsRoundFetch = !cachedData.format || cachedData.pointsValue === undefined;
@@ -429,6 +438,7 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
       points = rData?.pointsValue ?? points;
       courseId = courseId || (rData?.courseId || "");
       day = rData?.day ?? day;
+      startHole = normalizeStartHole(rData?.startHole);
     }
   }
   
@@ -523,13 +533,13 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
   let winningHole: number | null = null;
   {
     let tempMargin = 0;
-    for (const i of holesRange(holesData)) {
+    for (const i of holesInPlayOrder(holesData, startHole)) {
       const holeResult = decideHole(format, i, after);
       if (holeResult === "teamA") tempMargin++;
       else if (holeResult === "teamB") tempMargin--;
       
       const margin = Math.abs(tempMargin);
-      const holesLeft = 18 - i;
+      const holesLeft = 18 - playPosition(i, startHole);
       if (margin > holesLeft && winningHole === null) {
         winningHole = i;
         break;
@@ -540,8 +550,8 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
   // Check if there's post-match data (actual scores entered after winningHole)
   let hasPostMatchData = false;
   if (winningHole !== null) {
-    for (const i of holesRange(holesData)) {
-      if (i <= winningHole) continue;
+    for (const i of holesInPlayOrder(holesData, startHole)) {
+      if (playPosition(i, startHole) <= playPosition(winningHole, startHole)) continue;
       const input = holesData[String(i)]?.input;
       let hasScore = false;
       if (format === "singles") {
@@ -605,26 +615,28 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
   
   const finalThru = status.thru || 18;
   
-  // 18th hole tracking
+  // Final hole tracking: the last hole PLAYED, which is 18 unless the round
+  // started elsewhere (start on 13 -> finish on 12).
+  const finalHole = startHole === 1 ? 18 : startHole - 1;
   let marginGoingInto18 = 0;
   let hole18Result: "teamA" | "teamB" | "AS" | null = null;
   const teamABallUsedOn18: (boolean | null)[] = [null, null];
   const teamBBallUsedOn18: (boolean | null)[] = [null, null];
   
-  for (const i of holesRange(holesData)) {
+  for (const i of holesInPlayOrder(holesData, startHole)) {
     const h = holesData[String(i)]?.input ?? {};
     
     // Determine if this hole is part of the match (before or at winningHole)
     // Match stats only accumulate for match holes; scoring stats accumulate for all holes
-    const isMatchHole = winningHole === null || i <= winningHole;
+    const isMatchHole = winningHole === null || playPosition(i, startHole) <= playPosition(winningHole, startHole);
     
-    if (i === 18) {
+    if (i === finalHole) {
       marginGoingInto18 = runningMargin;
     }
     
     const holeResult = decideHole(format, i, after);
     
-    if (i === 18) {
+    if (i === finalHole) {
       hole18Result = holeResult;
     }
     
@@ -665,16 +677,16 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
           teamABallsUsedSolo[0]++;
           if (holeResult === "teamA") teamABallsUsedSoloWonHole[0]++;
           if (holeResult === "AS") teamABallsUsedSoloPush[0]++;
-          if (i === 18) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = false; }
+          if (i === finalHole) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = false; }
         } else if (a1Net < a0Net) {
           teamABallsUsedSolo[1]++;
           if (holeResult === "teamA") teamABallsUsedSoloWonHole[1]++;
           if (holeResult === "AS") teamABallsUsedSoloPush[1]++;
-          if (i === 18) { teamABallUsedOn18[0] = false; teamABallUsedOn18[1] = true; }
+          if (i === finalHole) { teamABallUsedOn18[0] = false; teamABallUsedOn18[1] = true; }
         } else {
           teamABallsUsedShared[0]++;
           teamABallsUsedShared[1]++;
-          if (i === 18) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = true; }
+          if (i === finalHole) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = true; }
         }
       }
       
@@ -689,16 +701,16 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
           teamBBallsUsedSolo[0]++;
           if (holeResult === "teamB") teamBBallsUsedSoloWonHole[0]++;
           if (holeResult === "AS") teamBBallsUsedSoloPush[0]++;
-          if (i === 18) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = false; }
+          if (i === finalHole) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = false; }
         } else if (b1Net < b0Net) {
           teamBBallsUsedSolo[1]++;
           if (holeResult === "teamB") teamBBallsUsedSoloWonHole[1]++;
           if (holeResult === "AS") teamBBallsUsedSoloPush[1]++;
-          if (i === 18) { teamBBallUsedOn18[0] = false; teamBBallUsedOn18[1] = true; }
+          if (i === finalHole) { teamBBallUsedOn18[0] = false; teamBBallUsedOn18[1] = true; }
         } else {
           teamBBallsUsedShared[0]++;
           teamBBallsUsedShared[1]++;
-          if (i === 18) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = true; }
+          if (i === finalHole) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = true; }
         }
       }
       
@@ -748,16 +760,16 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
           teamABallsUsedSolo[0]++;
           if (holeResult === "teamA") teamABallsUsedSoloWonHole[0]++;
           if (holeResult === "AS") teamABallsUsedSoloPush[0]++;
-          if (i === 18) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = false; }
+          if (i === finalHole) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = false; }
         } else if (aArr[1] < aArr[0]) {
           teamABallsUsedSolo[1]++;
           if (holeResult === "teamA") teamABallsUsedSoloWonHole[1]++;
           if (holeResult === "AS") teamABallsUsedSoloPush[1]++;
-          if (i === 18) { teamABallUsedOn18[0] = false; teamABallUsedOn18[1] = true; }
+          if (i === finalHole) { teamABallUsedOn18[0] = false; teamABallUsedOn18[1] = true; }
         } else {
           teamABallsUsedShared[0]++;
           teamABallsUsedShared[1]++;
-          if (i === 18) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = true; }
+          if (i === finalHole) { teamABallUsedOn18[0] = true; teamABallUsedOn18[1] = true; }
         }
       }
       
@@ -768,16 +780,16 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
           teamBBallsUsedSolo[0]++;
           if (holeResult === "teamB") teamBBallsUsedSoloWonHole[0]++;
           if (holeResult === "AS") teamBBallsUsedSoloPush[0]++;
-          if (i === 18) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = false; }
+          if (i === finalHole) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = false; }
         } else if (bArr[1] < bArr[0]) {
           teamBBallsUsedSolo[1]++;
           if (holeResult === "teamB") teamBBallsUsedSoloWonHole[1]++;
           if (holeResult === "AS") teamBBallsUsedSoloPush[1]++;
-          if (i === 18) { teamBBallUsedOn18[0] = false; teamBBallUsedOn18[1] = true; }
+          if (i === finalHole) { teamBBallUsedOn18[0] = false; teamBBallUsedOn18[1] = true; }
         } else {
           teamBBallsUsedShared[0]++;
           teamBBallsUsedShared[1]++;
-          if (i === 18) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = true; }
+          if (i === finalHole) { teamBBallUsedOn18[0] = true; teamBBallUsedOn18[1] = true; }
         }
       }
       
@@ -1020,8 +1032,8 @@ export const updateMatchFacts = onDocumentWritten({ document: "matches/{matchId}
     let won18thHole: boolean | null = null;
     
     // decidedOn18 = true when match went to 18 AND wasn't closed before hole 18
-    // winningHole === null means AS match, winningHole === 18 means decided on 18
-    const matchWentTo18 = finalThru === 18 && (winningHole === null || winningHole === 18);
+    // winningHole === null means AS match, winningHole === finalHole means decided on the last
+    const matchWentTo18 = finalThru === 18 && (winningHole === null || winningHole === finalHole);
     
     if (matchWentTo18 && hole18Result !== null) {
       const myTeamWon18 = (team === "teamA" && hole18Result === "teamA") || 

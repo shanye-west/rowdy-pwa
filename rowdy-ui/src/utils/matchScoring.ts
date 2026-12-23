@@ -39,6 +39,23 @@ function to2(arr: readonly unknown[] | null | undefined): [number | null, number
   return [isValidGross(a) ? a : null, isValidGross(b) ? b : null];
 }
 
+// --- PLAYING ORDER (mirrors the server's matchScoring.ts) ---
+
+/** A usable starting hole (1-18); anything else means the normal 1st-tee start. */
+export function normalizeStartHole(n: unknown): number {
+  return isNum(n) && Number.isInteger(n) && n >= 1 && n <= 18 ? n : 1;
+}
+
+/** 1-based place of a hole in the playing order (start on 13: 13 -> 1, 18 -> 6, 1 -> 7, 12 -> 18). */
+export function playPosition(hole: number, startHole = 1): number {
+  return ((hole - startHole + 18) % 18) + 1;
+}
+
+/** True for a hole played after the one that closed the match (both 0-based). */
+export function isAfterClose(holeIdx: number, closingHole: number | null | undefined, startHole = 1): boolean {
+  return closingHole != null && playPosition(holeIdx + 1, startHole) > playPosition(closingHole + 1, startHole);
+}
+
 // --- HOLE INPUT INTERFACE ---
 
 /**
@@ -152,7 +169,8 @@ export function summarizeMatch(
   format: RoundFormat,
   holes: HoleData[],
   teamAPlayers?: PlayerWithStrokes[],
-  teamBPlayers?: PlayerWithStrokes[]
+  teamBPlayers?: PlayerWithStrokes[],
+  startHole = 1
 ): MatchSummary {
   let holesWonA = 0;
   let holesWonB = 0;
@@ -164,7 +182,7 @@ export function summarizeMatch(
     
     if (result === null) continue;
     
-    thru = Math.max(thru, hole.num);
+    thru = Math.max(thru, playPosition(hole.num, startHole));
     if (result === "teamA") holesWonA++;
     else if (result === "teamB") holesWonB++;
   }
@@ -204,7 +222,8 @@ export function predictClose(
   pendingInput: HoleInput,
   format: RoundFormat,
   teamAPlayers?: PlayerWithStrokes[],
-  teamBPlayers?: PlayerWithStrokes[]
+  teamBPlayers?: PlayerWithStrokes[],
+  startHole = 1
 ): ClosePrediction {
   // Create simulated holes with the pending input
   const simulatedHoles = holes.map(h => 
@@ -213,7 +232,7 @@ export function predictClose(
       : h
   );
   
-  const summary = summarizeMatch(format, simulatedHoles, teamAPlayers, teamBPlayers);
+  const summary = summarizeMatch(format, simulatedHoles, teamAPlayers, teamBPlayers, startHole);
   
   return {
     wouldClose: summary.closed,
@@ -232,19 +251,22 @@ export interface RunningHoleStatus {
 
 /**
  * Calculates the running match status after each hole
- * Returns array of 18 status objects showing the match state after each hole
+ * Returns array of 18 status objects showing the match state after each hole,
+ * indexed by hole (0 = hole 1) but accumulated in playing order
  */
 export function computeRunningStatus(
   holes: HoleData[],
   format: RoundFormat,
   teamAPlayers?: PlayerWithStrokes[],
-  teamBPlayers?: PlayerWithStrokes[]
+  teamBPlayers?: PlayerWithStrokes[],
+  startHole = 1
 ): RunningHoleStatus[] {
-  const result: RunningHoleStatus[] = [];
+  const result: RunningHoleStatus[] = new Array(18);
   let teamAUp = 0;  // Positive = Team A ahead, Negative = Team B ahead
   
   for (let i = 0; i < 18; i++) {
-    const hole = holes[i];
+    const slot = (startHole - 1 + i) % 18;
+    const hole = holes[slot];
     const holeIndex = hole.num - 1; // 0-based for strokes lookup
     
     // Use shared decideHole to determine winner
@@ -273,7 +295,7 @@ export function computeRunningStatus(
       leader = "B";
     }
     
-    result.push({ status, leader });
+    result[slot] = { status, leader };
   }
   
   return result;

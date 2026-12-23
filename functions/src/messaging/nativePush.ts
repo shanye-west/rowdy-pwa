@@ -17,6 +17,7 @@
  * sent directly from notifyTournamentEvents, which binds the secret itself.
  */
 
+import { normalizeStartHole } from "../scoring/matchScoring.js";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import type { FirestoreEvent, QueryDocumentSnapshot } from "firebase-functions/v2/firestore";
@@ -359,10 +360,11 @@ export function holeResults(marginHistory: unknown): string {
 export function nextHoleInfo(
   thru: number,
   closed: boolean,
-  courseHoles: unknown
+  courseHoles: unknown,
+  startHole = 1
 ): { nextHole: number | null; nextPar: number | null } {
   if (closed || thru >= 18) return { nextHole: null, nextPar: null };
-  const nextHole = Math.max(0, thru) + 1;
+  const nextHole = ((startHole - 1 + Math.max(0, thru)) % 18) + 1;
   const hole = Array.isArray(courseHoles)
     ? (courseHoles as { number?: unknown; par?: unknown }[]).find((h) => Number(h?.number) === nextHole) ??
       (courseHoles as { par?: unknown }[])[nextHole - 1]
@@ -420,7 +422,7 @@ async function matchActivityExtras(
       tournamentId ? db().collection("rounds").where("tournamentId", "==", tournamentId).get() : null,
       db().collection("matches").where("roundId", "==", roundId).get(),
     ]);
-    Object.assign(extras, nextHoleInfo(state.thru, state.closed, course?.data()?.holes));
+    Object.assign(extras, nextHoleInfo(state.thru, state.closed, course?.data()?.holes, normalizeStartHole(round.startHole)));
     if (roundsSnap) {
       const others = roundsSnap.docs.filter((d) => d.id !== roundId).map((d) => (d.data().pointTotals ?? {}) as PointTotalsLike);
       // Use the triggering write for this match; the query may predate it.

@@ -20,6 +20,7 @@ interface RoundFormState {
   format: RoundFormat | "";
   courseId: string;
   pointsValue: string;
+  startHole: string;
   trackDrives: boolean;
   pairingDraftDisabled: boolean;
   allowSameTierPairs: boolean;
@@ -34,6 +35,7 @@ const emptyForm: RoundFormState = {
   format: "",
   courseId: "",
   pointsValue: "1",
+  startHole: "1",
   trackDrives: false,
   pairingDraftDisabled: false,
   allowSameTierPairs: false,
@@ -49,6 +51,7 @@ function roundToForm(r: RoundDoc): RoundFormState {
     format: r.format ?? "",
     courseId: r.courseId ?? "",
     pointsValue: String(r.pointsValue ?? 1),
+    startHole: String(r.startHole ?? 1),
     trackDrives: !!r.trackDrives,
     pairingDraftDisabled: !!r.pairingDraftDisabled,
     allowSameTierPairs: !!r.allowSameTierPairs,
@@ -65,6 +68,7 @@ function formToUpdates(form: RoundFormState): RoundUpdates {
     format: form.format === "" ? null : form.format,
     courseId: form.courseId === "" ? null : form.courseId,
     pointsValue: Number(form.pointsValue),
+    startHole: Number(form.startHole),
     trackDrives: form.trackDrives,
     pairingDraftDisabled: form.pairingDraftDisabled,
     allowSameTierPairs: form.allowSameTierPairs,
@@ -183,6 +187,17 @@ export default function RoundForm({
                 {c.name || c.id}
                 {c.tees ? ` — ${c.tees}` : ""}
               </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Starting hole">
+          <select
+            value={form.startHole}
+            onChange={(e) => setForm({ ...form, startHole: e.target.value })}
+            className={inputClass}
+          >
+            {Array.from({ length: 18 }, (_, i) => String(i + 1)).map((h) => (
+              <option key={h} value={h}>Hole {h}</option>
             ))}
           </select>
         </Field>

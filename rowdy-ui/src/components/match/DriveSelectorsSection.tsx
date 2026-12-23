@@ -1,3 +1,4 @@
+import { isAfterClose } from "../../utils/matchScoring";
 import { memo } from "react";
 import type { HoleData } from "./PlayerScoreRow";
 
@@ -19,6 +20,8 @@ export interface DriveSelectorsSectionProps {
   onDriveClick: (hole: HoleData, team: "A" | "B") => void;
   /** 0-indexed hole where match closed (null if went to 18) */
   closingHole?: number | null;
+  /** First hole played (default 1). */
+  startHole?: number;
 }
 
 /** Props for a single drive row */
@@ -36,6 +39,8 @@ interface DriveRowProps {
   getPlayerInitials: (playerId?: string) => string;
   onDriveClick: (hole: HoleData, team: "A" | "B") => void;
   closingHole?: number | null;
+  /** First hole played (default 1). */
+  startHole?: number;
 }
 
 /** Single drive row for a team */
@@ -53,6 +58,7 @@ const DriveRow = memo(function DriveRow({
   getPlayerInitials,
   onDriveClick,
   closingHole,
+  startHole = 1,
 }: DriveRowProps) {
   const renderDriveButton = (hole: HoleData, options?: { isFirstBack9?: boolean; isPostMatch?: boolean }) => {
     const { isFirstBack9, isPostMatch } = options || {};
@@ -118,7 +124,7 @@ const DriveRow = memo(function DriveRow({
       {/* Back 9 - post-match cells have border and tint */}
       {holes.slice(9, 18).map((h, i) => {
         const holeIdx = 9 + i;
-        const isPostMatch = closingHole != null && holeIdx > closingHole;
+        const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
         return renderDriveButton(h, { 
           isFirstBack9: i === 0, 
           isPostMatch, 
@@ -152,6 +158,7 @@ export const DriveSelectorsSection = memo(function DriveSelectorsSection({
   getPlayerInitials,
   onDriveClick,
   closingHole,
+  startHole = 1,
 }: DriveSelectorsSectionProps) {
   return (
     <>
@@ -169,6 +176,7 @@ export const DriveSelectorsSection = memo(function DriveSelectorsSection({
         getPlayerInitials={getPlayerInitials}
         onDriveClick={onDriveClick}
         closingHole={closingHole}
+        startHole={startHole}
       />
       <DriveRow
         team="B"
@@ -184,6 +192,7 @@ export const DriveSelectorsSection = memo(function DriveSelectorsSection({
         getPlayerInitials={getPlayerInitials}
         onDriveClick={onDriveClick}
         closingHole={closingHole}
+        startHole={startHole}
       />
     </>
   );

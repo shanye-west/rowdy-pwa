@@ -1,3 +1,4 @@
+import { isAfterClose } from "../../utils/matchScoring";
 import { SCORECARD_CELL_WIDTH, SCORECARD_LABEL_WIDTH, SCORECARD_TOTAL_COL_WIDTH } from "../../constants";
 import { teeStyle } from "../../utils/teeColors";
 import type { HoleData } from "./PlayerScoreRow";
@@ -5,6 +6,8 @@ import type { HoleData } from "./PlayerScoreRow";
 type ScorecardTableHeaderProps = {
   holes: HoleData[];
   closingHole: number | null;
+  /** First hole played (default 1). */
+  startHole?: number;
   totals: {
     parOut: number;
     parIn: number;
@@ -17,6 +20,7 @@ type ScorecardTableHeaderProps = {
 export function ScorecardTableHeader({
   holes,
   closingHole,
+  startHole = 1,
   totals,
   tSeries,
   courseTees,
@@ -80,7 +84,7 @@ export function ScorecardTableHeader({
         {/* Back 9 - post-match cells have border and tint */}
         {holes.slice(9, 18).map((h, i) => {
           const holeIdx = 9 + i;
-          const isPostMatch = closingHole !== null && holeIdx > closingHole;
+          const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
           
           return (
             <th 
@@ -125,7 +129,7 @@ export function ScorecardTableHeader({
         <td className="py-1 bg-muted border-l-2 border-border"></td>
         {holes.slice(9, 18).map((h, i) => {
           const holeIdx = 9 + i;
-          const isPostMatch = closingHole !== null && holeIdx > closingHole;
+          const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
           
           return (
             <td 
@@ -162,7 +166,7 @@ export function ScorecardTableHeader({
         </td>
         {holes.slice(9, 18).map((h, i) => {
           const holeIdx = 9 + i;
-          const isPostMatch = closingHole !== null && holeIdx > closingHole;
+          const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
 
           return (
             <td
@@ -200,7 +204,7 @@ export function ScorecardTableHeader({
         <td className="py-1.5 bg-muted font-bold border-l-2 border-border">{totals.parOut || ""}</td>
         {holes.slice(9, 18).map((h, i) => {
           const holeIdx = 9 + i;
-          const isPostMatch = closingHole !== null && holeIdx > closingHole;
+          const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
           
           return (
             <td 

@@ -26,6 +26,21 @@ export function holesRange(obj: Record<string, any>) {
   return keys;
 }
 
+/** A usable starting hole (1-18); anything else means the normal 1st-tee start. */
+export function normalizeStartHole(n: unknown): number {
+  return isNum(n) && Number.isInteger(n) && n >= 1 && n <= 18 ? n : 1;
+}
+
+/** 1-based place of a hole in the playing order (start on 13: 13 -> 1, 18 -> 6, 1 -> 7, 12 -> 18). */
+export function playPosition(hole: number, startHole = 1): number {
+  return ((hole - startHole + 18) % 18) + 1;
+}
+
+/** The hole numbers present in `obj`, in the order they are played. */
+export function holesInPlayOrder(obj: Record<string, any>, startHole = 1) {
+  return holesRange(obj).sort((a, b) => playPosition(a, startHole) - playPosition(b, startHole));
+}
+
 /**
  * Determines the winner of a single hole based on format and scores
  * @returns "teamA" | "teamB" | "AS" (all square) | null (incomplete)
@@ -97,8 +112,11 @@ export interface MatchSummary {
  * Note: Once a match is mathematically decided (margin > holes remaining),
  * we stop processing additional holes for match status purposes.
  * This allows post-match scoring without affecting the final result.
+ *
+ * `startHole` is the round's first hole. Holes are walked in playing order, and
+ * `thru` / holes left are positions in that order, not hole numbers.
  */
-export function summarize(format: RoundFormat, match: MatchData): MatchSummary {
+export function summarize(format: RoundFormat, match: MatchData, startHole = 1): MatchSummary {
   let a = 0, b = 0, thru = 0;
   let runningMargin = 0; // positive = Team A leading, negative = Team B leading
   let wasTeamADown3PlusBack9 = false;
@@ -106,28 +124,29 @@ export function summarize(format: RoundFormat, match: MatchData): MatchSummary {
   const marginHistory: number[] = []; // Track margin after each completed hole
   let matchDecided = false; // Track when match is mathematically over
 
-  for (const i of holesRange(match.holes ?? {})) {
+  for (const i of holesInPlayOrder(match.holes ?? {}, startHole)) {
     // If match is already decided, don't process further holes for match status
     if (matchDecided) break;
     
     const res = decideHole(format, i, match);
     if (res === null) continue;
-    thru = Math.max(thru, i);
+    const position = playPosition(i, startHole);
+    thru = Math.max(thru, position);
     if (res === "teamA") { a++; runningMargin++; }
     else if (res === "teamB") { b++; runningMargin--; }
     
     // Track margin after this hole
     marginHistory.push(runningMargin);
 
-    // Track momentum entering back 9 (after hole 9 through 18)
-    if (i >= 9) {
+    // Track momentum entering back 9 (after the 9th through 18th holes played)
+    if (position >= 9) {
       if (runningMargin <= -3) wasTeamADown3PlusBack9 = true;
       if (runningMargin >= 3) wasTeamAUp3PlusBack9 = true;
     }
     
     // Check if match is now mathematically decided
     const margin = Math.abs(runningMargin);
-    const holesLeft = 18 - i;
+    const holesLeft = 18 - position;
     if (margin > holesLeft) {
       matchDecided = true;
     }

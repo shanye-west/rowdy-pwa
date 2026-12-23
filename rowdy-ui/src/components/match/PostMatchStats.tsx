@@ -13,6 +13,8 @@ export type PostMatchStatsProps = {
   teamBColor: string;
   getPlayerName: (pid?: string) => string;
   marginHistory?: number[];
+  /** First hole played (default 1). */
+  startHole?: number;
   teamAName?: string;
   teamBName?: string;
 };
@@ -204,6 +206,7 @@ export function PostMatchStats({
   teamBColor,
   getPlayerName,
   marginHistory,
+  startHole = 1,
   teamAName,
   teamBName,
 }: PostMatchStatsProps) {
@@ -233,8 +236,9 @@ export function PostMatchStats({
   // Story/badge stats
   const teamAWon = factA?.outcome === "win";
   const teamBWon = factB?.outcome === "win";
-  const clutchWinA = teamAWon && factA?.winningHole === 18 && wasAllSquareThru17;
-  const clutchWinB = teamBWon && factB?.winningHole === 18 && wasAllSquareThru17;
+  const finalHole = startHole === 1 ? 18 : startHole - 1;
+  const clutchWinA = teamAWon && factA?.winningHole === finalHole && wasAllSquareThru17;
+  const clutchWinB = teamBWon && factB?.winningHole === finalHole && wasAllSquareThru17;
   const comebackWinA = factA?.comebackWin;
   const comebackWinB = factB?.comebackWin;
   const neverBehindA = factA?.wasNeverBehind && !factB?.wasNeverBehind;

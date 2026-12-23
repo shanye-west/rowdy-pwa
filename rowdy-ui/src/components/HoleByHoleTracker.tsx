@@ -6,6 +6,8 @@ interface HoleByHoleTrackerProps {
   format: string | null;
   teamAColor: string;
   teamBColor: string;
+  /** First hole played (default 1); holes are listed in playing order. */
+  startHole?: number;
 }
 
 type HoleResult = { holeNum: number; winner: "teamA" | "teamB" | "AS" | null; played: boolean; afterClose: boolean };
@@ -25,6 +27,7 @@ export const HoleByHoleTracker = memo(function HoleByHoleTracker({
   format,
   teamAColor,
   teamBColor,
+  startHole = 1,
 }: HoleByHoleTrackerProps) {
   // Compute which holes to display + each hole's winner. Heavy part (18x
   // getHoleWinner) only runs when the match data / format changes.
@@ -34,10 +37,10 @@ export const HoleByHoleTracker = memo(function HoleByHoleTracker({
     const closingThru: number | null = match?.status?.closed ? (match.status.thru || null) : null;
 
     const holesArray: HoleResult[] = Array.from({ length: 18 }, (_, idx) => {
-      const holeNum = idx + 1;
+      const holeNum = ((startHole - 1 + idx) % 18) + 1;
       const holeData = match.holes?.[String(holeNum)];
 
-      const afterClose = closingThru != null && holeNum > closingThru;
+      const afterClose = closingThru != null && idx + 1 > closingThru;
 
       // Consider a hole played only if it's not after close and input exists.
       let hasScore = false;
@@ -59,18 +62,10 @@ export const HoleByHoleTracker = memo(function HoleByHoleTracker({
       return { holeNum, winner, played: hasScore, afterClose };
     });
 
-    // Determine which holes to display:
-    // - If match is closed: show holes 1..closingThru as played, then render the
-    //   remaining holes as the dotted/diagonal placeholder.
-    // - If not closed: only show holes that have been played.
-    if (match?.status?.closed) {
-      const closing = closingThru ?? Math.max(0, ...holesArray.filter((h) => h.played).map((h) => h.holeNum));
-      const played = holesArray.slice(0, closing);
-      const remaining = holesArray.slice(closing).map((h) => ({ ...h, afterClose: true, played: false }));
-      return [...played, ...remaining];
-    }
-    return holesArray.filter((h) => h.played);
-  }, [match, format]);
+    // Closed: all 18, with holes after the close as dashed placeholders.
+    // Still open: only the holes played so far.
+    return closingThru != null ? holesArray : holesArray.filter((h) => h.played);
+  }, [match, format, startHole]);
 
   // Always render all 18 holes on the round page tiles.
   const showAll = true;

@@ -53,7 +53,7 @@ import { useNetworkStatus } from "../hooks/useNetworkStatus";
 import { useVisibilityFlush } from "../hooks/useVisibilityFlush";
 import ComponentErrorBoundary from "../components/ComponentErrorBoundary";
 
-import { predictClose, computeRunningStatus, type HoleData as MatchScoringHoleData, type HoleInput, type PlayerWithStrokes } from "../utils/matchScoring";
+import { predictClose, computeRunningStatus, isAfterClose, normalizeStartHole, type HoleData as MatchScoringHoleData, type HoleInput, type PlayerWithStrokes } from "../utils/matchScoring";
 
 /** Silent offline-cache warm: total tries, and the pause before the retry. */
 const WARM_ATTEMPTS = 2;
@@ -70,13 +70,14 @@ function wouldCloseMatch(
   pendingInput: HoleInput,
   format: RoundFormat,
   teamAPlayers?: PlayerWithStrokes[],
-  teamBPlayers?: PlayerWithStrokes[]
+  teamBPlayers?: PlayerWithStrokes[],
+  startHole = 1
 ): { wouldClose: boolean; winner: "teamA" | "teamB" | "AS" | null; margin: number; thru: number } {
   // Convert holes to HoleData format and find pending hole number
   const holeData: MatchScoringHoleData[] = holes.map(h => ({ num: h.num, input: h.input }));
   const pendingHoleNum = holes.find(h => h.k === pendingHoleKey)?.num ?? 0;
   
-  return predictClose(holeData, pendingHoleNum, pendingInput, format, teamAPlayers, teamBPlayers);
+  return predictClose(holeData, pendingHoleNum, pendingInput, format, teamAPlayers, teamBPlayers, startHole);
 }
 
 /**
@@ -174,6 +175,8 @@ export default function Match() {
   const matchLocked = !!match?.locked;
   const isMatchClosed = !!match?.status?.closed;
   const matchThru = match?.status?.thru ?? 0;
+  // First hole played; `thru` counts holes from here, not from hole 1.
+  const startHole = normalizeStartHole(round?.startHole);
   
   // closingHole is the 0-indexed hole where the match closed (only set if match is closed before 18)
   // If match went to 18, closingHole is null (no divider needed)
@@ -182,10 +185,10 @@ export default function Match() {
     // Match closed early if thru < 18 and there's a winner (not AS)
     const winner = match?.result?.winner;
     if (matchThru < 18 && winner && winner !== "AS") {
-      return matchThru - 1; // Convert to 0-indexed
+      return (startHole - 1 + matchThru - 1) % 18; // 0-indexed hole number
     }
     return null; // Match went to 18 or ended AS
-  }, [isMatchClosed, matchThru, match?.result?.winner]);
+  }, [isMatchClosed, matchThru, match?.result?.winner, startHole]);
   
   // Count how many holes have complete scores (for determining when to show post-match stats)
   const completedHolesCount = useMemo(() => {
@@ -831,7 +834,8 @@ export default function Match() {
         newInput,
         format,
         match?.teamAPlayers,
-        match?.teamBPlayers
+        match?.teamBPlayers,
+        startHole
       );
 
       if (closeCheck.wouldClose) {
@@ -876,8 +880,8 @@ export default function Match() {
   // Calculate running match status after each hole using shared scoring module
   const runningMatchStatus = useMemo(() => {
     const holeData: MatchScoringHoleData[] = holes.map(h => ({ num: h.num, input: h.input }));
-    return computeRunningStatus(holeData, format, match?.teamAPlayers, match?.teamBPlayers);
-  }, [holes, format, match?.teamAPlayers, match?.teamBPlayers]);
+    return computeRunningStatus(holeData, format, match?.teamAPlayers, match?.teamBPlayers, startHole);
+  }, [holes, format, match?.teamAPlayers, match?.teamBPlayers, startHole]);
 
   // Get team colors
   const teamAColor = tournament?.teamA?.color || "var(--team-a-default)";
@@ -1080,6 +1084,7 @@ export default function Match() {
               <ScorecardTableHeader
                 holes={holes}
                 closingHole={closingHole}
+                startHole={startHole}
                 totals={totals}
                 tSeries={tSeries}
                 courseTees={course?.tees || round?.course?.tee}
@@ -1109,6 +1114,7 @@ export default function Match() {
                     inTotal={totals.getIn(pr.team, pr.pIdx)}
                     totalScore={totals.getTotal(pr.team, pr.pIdx)}
                     closingHole={closingHole}
+                    startHole={startHole}
                   />
                 ))}
 
@@ -1124,6 +1130,7 @@ export default function Match() {
                     inTotal={teamLowScoreTotals?.getIn("A") ?? null}
                     totalScore={teamLowScoreTotals?.getTotal("A") ?? null}
                     closingHole={closingHole}
+                    startHole={startHole}
                   />
                 )}
 
@@ -1135,7 +1142,7 @@ export default function Match() {
                   {/* Front 9 match status */}
                   {holes.slice(0, 9).map((h, i) => {
                     const holeIdx = i; // 0-indexed hole position
-                    const isPostMatch = closingHole !== null && holeIdx > closingHole;
+                    const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
                     const isClosingHole = closingHole !== null && holeIdx === closingHole;
                     
                     const { status, leader } = isPostMatch 
@@ -1165,7 +1172,7 @@ export default function Match() {
                   {/* Back 9 match status - post-match cells have border and tint */}
                   {holes.slice(9, 18).map((h, i) => {
                     const holeIdx = 9 + i; // 0-indexed hole position
-                    const isPostMatch = closingHole !== null && holeIdx > closingHole;
+                    const isPostMatch = isAfterClose(holeIdx, closingHole, startHole);
                     
                     const isClosingHole = closingHole !== null && holeIdx === closingHole;
                     
@@ -1213,6 +1220,7 @@ export default function Match() {
                     inTotal={teamLowScoreTotals?.getIn("B") ?? null}
                     totalScore={teamLowScoreTotals?.getTotal("B") ?? null}
                     closingHole={closingHole}
+                    startHole={startHole}
                   />
                 )}
 
@@ -1240,6 +1248,7 @@ export default function Match() {
                     inTotal={totals.getIn(pr.team, pr.pIdx)}
                     totalScore={totals.getTotal(pr.team, pr.pIdx)}
                     closingHole={closingHole}
+                    startHole={startHole}
                   />
                 ))}
 
@@ -1261,6 +1270,7 @@ export default function Match() {
                     getPlayerInitials={getPlayerInitials}
                     onDriveClick={handleDriveClick}
                     closingHole={closingHole}
+                    startHole={startHole}
                   />
                 )}
               </tbody>
@@ -1273,6 +1283,7 @@ export default function Match() {
           <ComponentErrorBoundary fallback={<div className="card p-4 text-center text-muted-foreground text-sm">Match flow graph unavailable</div>}>
             <MatchFlowGraph
               marginHistory={match.status.marginHistory}
+              startHole={startHole}
               teamAColor={teamAColor}
               teamBColor={teamBColor}
               teamALogo={tournament?.teamA?.logo}
@@ -1296,6 +1307,7 @@ export default function Match() {
               teamAName={tournament?.teamA?.name}
               teamBName={tournament?.teamB?.name}
               marginHistory={match.status?.marginHistory}
+              startHole={startHole}
             />
           </ComponentErrorBoundary>
         )}
