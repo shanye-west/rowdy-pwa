@@ -1,5 +1,6 @@
 import OfflineImage from "./OfflineImage";
 import { getTournamentWinner } from "../utils";
+import { RESULT_APPEALS } from "../constants";
 import type { TournamentDoc } from "../types";
 
 interface ChampionBannerProps {
@@ -41,6 +42,8 @@ export default function ChampionBanner({
   const fallbackColor = winnerKey === "teamA" ? "var(--team-a-default)" : "var(--team-b-default)";
   const color = team?.color || fallbackColor;
   const name = team?.name || (winnerKey === "teamA" ? "Team A" : "Team B");
+  const tournamentAppeal = RESULT_APPEALS[tournament.id];
+  const appeal = tournamentAppeal?.team === winnerKey ? tournamentAppeal : undefined;
   const label = viaTiebreaker ? "🏆 Tiebreaker Champions" : "🏆 Champions";
 
   return (
@@ -56,8 +59,9 @@ export default function ChampionBanner({
           {label}
         </div>
         <div className="text-lg font-bold leading-tight" style={{ color }}>
-          {name}
+          {name}{appeal && "*"}
         </div>
+        {appeal && <div className="text-xs italic text-slate-600">* {appeal.note}</div>}
       </div>
     </div>
   );

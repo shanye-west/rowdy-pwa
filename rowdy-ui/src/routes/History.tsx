@@ -8,6 +8,7 @@ import Layout from "../components/Layout";
 import LastUpdated from "../components/LastUpdated";
 import OfflineImage from "../components/OfflineImage";
 import { getTournamentWinner } from "../utils";
+import { RESULT_APPEALS } from "../constants";
 // TeamName removed from history list (only logos shown)
 import type { TournamentDoc, RoundDoc } from "../types";
 
@@ -309,6 +310,7 @@ export default function History() {
           <div style={{ display: "grid", gap: 12 }}>
             {filteredTournaments.map(t => {
               const winner = winnersByTournament[t.id];
+              const appeal = winner ? RESULT_APPEALS[t.id] : undefined;
               // Golden halo tracing the logo silhouette — no clipping box.
               const championGlow = {
                 filter: "drop-shadow(0 0 6px rgba(251,191,36,0.95)) drop-shadow(0 0 14px rgba(245,158,11,0.5))",
@@ -339,7 +341,7 @@ export default function History() {
                   />
                   {winner?.winnerKey === "teamA" && (
                     <span style={{ fontSize: "0.6rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#b45309" }}>
-                      🏆 Champs
+                      🏆 Champs{appeal?.team === "teamA" && "*"}
                     </span>
                   )}
                 </div>
@@ -352,6 +354,11 @@ export default function History() {
                   {t.name && (
                     <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginTop: 2 }}>
                       {t.name}
+                    </div>
+                  )}
+                  {appeal && (
+                    <div style={{ fontSize: "0.7rem", fontStyle: "italic", color: "var(--text-secondary)", marginTop: 4 }}>
+                      * {appeal.note}
                     </div>
                   )}
                 </div>
@@ -369,7 +376,7 @@ export default function History() {
                   />
                   {winner?.winnerKey === "teamB" && (
                     <span style={{ fontSize: "0.6rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#b45309" }}>
-                      🏆 Champs
+                      🏆 Champs{appeal?.team === "teamB" && "*"}
                     </span>
                   )}
                 </div>

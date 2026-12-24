@@ -8,6 +8,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useRoundData } from "../hooks/useRoundData";
 import { canPlanPairings as canPlanPairingsFor } from "../hooks/usePairingsData";
 import { formatRoundType } from "../utils";
+import { RESULT_APPEALS } from "../constants";
 import {
   getPlayerShortName as getPlayerShortNameFromLookup,
   getPlayerName as getPlayerNameFromLookup,
@@ -143,6 +144,8 @@ function RoundComponent() {
   const hasGross = (round.skinsGrossPot ?? 0) > 0;
   const hasNet = (round.skinsNetPot ?? 0) > 0;
   const skinsEnabled = (round.format === "singles" || round.format === "twoManBestBall") && (hasGross || hasNet);
+  const tournamentAppeal = RESULT_APPEALS[round.tournamentId];
+  const appeal = tournamentAppeal?.roundId === round.id ? tournamentAppeal : undefined;
   const teamAColor = tournament?.teamA?.color || "var(--team-a-default)";
   const teamBColor = tournament?.teamB?.color || "var(--team-b-default)";
 
@@ -227,7 +230,7 @@ function RoundComponent() {
                   </ViewTransitionLink>
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-semibold tracking-tight" style={{ color: teamAColor }}>
-                      {fA}
+                      {fA}{appeal?.team === "teamA" && "*"}
                     </span>
                     {pA > 0 && (
                       <span className="text-[0.6rem] font-semibold text-muted-foreground">(+{pA})</span>
@@ -251,11 +254,15 @@ function RoundComponent() {
                       <span className="text-[0.6rem] font-semibold text-muted-foreground">(+{pB})</span>
                     )}
                     <span className="text-3xl font-semibold tracking-tight" style={{ color: teamBColor }}>
-                      {fB}
+                      {fB}{appeal?.team === "teamB" && "*"}
                     </span>
                   </div>
                 </div>
               </div>
+
+              {appeal && (
+                <p className="text-center text-xs italic text-muted-foreground">* {appeal.note}</p>
+              )}
             </CardContent>
           </Card>
         </section>

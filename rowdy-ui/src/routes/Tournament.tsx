@@ -14,6 +14,7 @@ import CaptainsMatchSection from "../components/captains/CaptainsMatchSection";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent } from "../components/ui/card";
 import { formatRoundType, getTournamentWinner } from "../utils";
+import { RESULT_APPEALS } from "../constants";
 
 /**
  * Tournament detail page for viewing historical (archived) tournaments.
@@ -82,7 +83,10 @@ function TournamentComponent() {
     stats.teamBConfirmed,
     totalPointsAvailable,
   );
-  const championLabel = winner?.viaTiebreaker ? "🏆 Tiebreaker Champions" : "🏆 Champions";
+  const appeal = winner ? RESULT_APPEALS[tournament.id] : undefined;
+  const championLabel =
+    (winner?.viaTiebreaker ? "🏆 Tiebreaker Champions" : "🏆 Champions") +
+    (appeal && appeal.team === winner?.winnerKey ? "*" : "");
   // Golden halo that traces the logo's silhouette (no clipping box around it).
   const championGlow = {
     filter: "drop-shadow(0 0 7px rgba(251,191,36,0.95)) drop-shadow(0 0 18px rgba(245,158,11,0.55))",
@@ -176,6 +180,10 @@ function TournamentComponent() {
                   )}
                 </div>
               </div>
+
+              {appeal && (
+                <p className="text-center text-xs italic text-muted-foreground">* {appeal.note}</p>
+              )}
             </CardContent>
           </Card>
         </section>
@@ -213,6 +221,7 @@ function TournamentComponent() {
                               proj={rs?.teamAPending ?? 0}
                               color={teamAColor}
                             />
+                            {appeal?.roundId === r.id && appeal.team === "teamA" && "*"}
                           </div>
                         </div>
 
@@ -236,6 +245,7 @@ function TournamentComponent() {
                               color={teamBColor}
                               projLeft
                             />
+                            {appeal?.roundId === r.id && appeal.team === "teamB" && "*"}
                           </div>
                           <OfflineImage
                             src={tournament.teamB?.logo}

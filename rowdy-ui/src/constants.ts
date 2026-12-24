@@ -66,3 +66,28 @@ export const FIRESTORE_IN_QUERY_LIMIT = 30;
  * Reload/Reset escape hatch instead.
  */
 export const LOAD_TIMEOUT_MS = 8000;
+
+// =============================================================================
+// RESULTS UNDER APPEAL
+// =============================================================================
+
+export interface ResultAppeal {
+  /** The team whose win is being appealed */
+  team: "teamA" | "teamB";
+  /** The disputed round */
+  roundId: string;
+  /** Footnote shown wherever the asterisk appears */
+  note: string;
+}
+
+/**
+ * Wins shown with an asterisk, keyed by tournament id. Display only: points,
+ * stats and bets are unaffected. Delete the entry once the appeal is settled.
+ */
+export const RESULT_APPEALS: Partial<Record<string, ResultAppeal>> = {
+  "2026ChristmasClassic": {
+    team: "teamB",
+    roundId: "z5ORxEiXx6SDbIQINrWX",
+    note: "HoHoHosel Rockets' victory is under appeal",
+  },
+};
