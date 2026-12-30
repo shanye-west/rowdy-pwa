@@ -14,6 +14,7 @@ The iPhone app is the same React app as the PWA, bundled into a native shell wit
 - **Tee-time reminders**: a local, time-sensitive alert 30 minutes before each of your tee times, scheduled on the phone. Turn them off in Settings → Notifications.
 - **Home Screen quick actions** (press and hold the app icon): **My Match** (your live match, else the next one, else the last one), **Standings**, **Picks**.
 - **Universal links**: an `https://app.rowdycup.com/...` link tapped in Messages, Mail, etc. opens that page in the app.
+- **Course GPS (beta, admins only)**: hole maps and live yardages for Torrey Pines North. See "Course GPS" below.
 - **Feels native**: haptics on score entry, rubber-band scrolling, swipe-back, a branded launch screen, and no text selection, Copy/Look Up menu or link preview on long-press. Text fields still select normally.
 
 ## App Store differences (native only)
@@ -69,6 +70,16 @@ matches/{id} status change ──────► notifyMatchEvents ────�
   ```
   Apple's CDN can take a day to pick up a change: `https://app-site-association.cdn-apple.com/a/v1/app.rowdycup.com`.
 - In the app, `SceneDelegate` turns the URL into an in-app path. Links to `app.rowdycup.com` tapped inside the app also stay in the app (`NativeProvider`).
+
+## Course GPS
+
+A native SwiftUI/MapKit screen (`CourseGPSView.swift`), opened from the menu through `RowdyNative.openCourseGPS({ courseId })`. It shows a satellite map of the hole, front/center/back yardages, and tap-to-measure.
+
+- **Maps are bundled**, one file per course: `ios/App/App/CourseMaps/<id>.json`. Each hole has `number`, `par`, `line` (tee first) and `green` (closed outline), with points as `[lat, lon]`. Yardages therefore work offline; Apple's satellite imagery needs signal.
+- **Source: OpenStreetMap**, exported 2026-12-30, so the on-screen credit must stay. Torrey Pines North was picked by explicit way ID because the South course overlaps it with the same hole numbers. Hole 9's line was moved to the back tee to match the scorecard. `CourseGeometryTests` checks pars and lengths against the card.
+- **Location stays on the phone.** It is when-in-use only, runs only while the screen is open, and is never sent, stored or logged. If that changes, update `privacy.html`, `PrivacyInfo.xcprivacy` and the App Store privacy answers.
+- **No slope-adjusted yardages**: the Rules of Golf don't allow them.
+- `privacy.html` must be live (hosting deploy) before a build with this goes to App Review.
 
 ## Setup on a new Mac
 

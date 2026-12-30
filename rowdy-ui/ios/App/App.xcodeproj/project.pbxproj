@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		08F6A65D955720B3A5BE20F0 /* RowdyPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33FABA98881DA4E98DDFAF2 /* RowdyPush.swift */; };
+		0A80C4E6B7077DD000E4EE64 /* torrey-pines-north.json in Resources */ = {isa = PBXBuildFile; fileRef = 0D4E7AA4AC1359018A6589A7 /* torrey-pines-north.json */; };
+		1072A1D377B43ACC51A85124 /* CourseLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12104798DA752CA2E8ED67A3 /* CourseLocation.swift */; };
 		12D3AFB200F65B2E506565FF /* RowdyBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 521FE806B9E0899B00B3CE24 /* RowdyBoard.swift */; };
 		2E800A1FE88062B4C3B19089 /* RowdyLiveActivity.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 24A0B0C4DEB9468ACD7DA86F /* RowdyLiveActivity.appex */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -24,8 +26,10 @@
 		5DD6FA45858396DF4D9F0651 /* RowdyAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07F2BE1DF445B23A05922AA /* RowdyAttributes.swift */; };
 		71C1D363AC08088391B6E091 /* RowdyWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 998C3E155750A4B0F2ABF062 /* RowdyWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		748A68B093204C6CC32D4171 /* RowdyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DCA907869EBBADC3C01E61 /* RowdyStore.swift */; };
+		76C87921BECEAAE90A55FC65 /* CourseGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB1598977B58B30C6543DDDF /* CourseGeometry.swift */; };
 		77B70445D08C6057CEA46BAF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CDC0E7F2CA155B6B97E23DF6 /* Foundation.framework */; };
 		865D7EA18B1A5DAED16D89DA /* RowdyWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D051FA8FD28651415E4CDE09 /* RowdyWatchApp.swift */; };
+		89EA36A8DEC4449671004A85 /* torrey-pines-north.json in Resources */ = {isa = PBXBuildFile; fileRef = 0D4E7AA4AC1359018A6589A7 /* torrey-pines-north.json */; };
 		8FB0BC8F3B89BA15BB1E4FCA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E75CFFD17D19807533D248FF /* Assets.xcassets */; };
 		953325BC7A255B40C8050C00 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302883ED33541CC58DA5F5C9 /* WatchSnapshot.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
@@ -33,6 +37,7 @@
 		A1B2C3D4E5F6071829304A02 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D4E5F6071829304A03 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */; };
 		A59A8D0A36D1C8C9FE1B13FD /* RowdyStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26869CAE6C2F5B6E4CD92645 /* RowdyStoreTests.swift */; };
+		A5C182E9DFE3125B0CF284AE /* CourseGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92EB19DB5647EA5ABB0B9DD /* CourseGeometryTests.swift */; };
 		A6B260A723E6B780FF1C3C96 /* RowdyAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07F2BE1DF445B23A05922AA /* RowdyAttributes.swift */; };
 		B1B2C3D4E5F6071829304B02 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
 		B1B2C3D4E5F6071829304B03 /* RowdyShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */; };
@@ -42,7 +47,9 @@
 		CA11C0DE0000000000000002 /* RowdyWatchWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CA11C0DE0000000000000005 /* RowdyWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CA9986E7EAFE19BC5EDA2776 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 239232B97C6F75B49B4BFB70 /* WatchBridge.swift */; };
 		CED1333E3EB5816FF3D3FCAB /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302883ED33541CC58DA5F5C9 /* WatchSnapshot.swift */; };
+		D71C815CA822A06529A25795 /* CourseGPSView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD63539E42049290E0B08BBC /* CourseGPSView.swift */; };
 		DEE98A64DA267414A1AE995C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71E90F7419D006BEFCE2ADD2 /* Foundation.framework */; };
+		E3C67D357015751559F43D0B /* CourseGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB1598977B58B30C6543DDDF /* CourseGeometry.swift */; };
 		FD5C5CB6108383256682AB99 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71E90F7419D006BEFCE2ADD2 /* Foundation.framework */; };
 		FD6815D6D28003B92C31A9EB /* RowdyIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 805197178B255A85B29127E5 /* RowdyIntents.swift */; };
 /* End PBXBuildFile section */
@@ -108,7 +115,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0D4E7AA4AC1359018A6589A7 /* torrey-pines-north.json */ = {isa = PBXFileReference; includeInIndex = 1; name = "torrey-pines-north.json"; path = "CourseMaps/torrey-pines-north.json"; sourceTree = "<group>"; };
 		1188E2B2D5FEC8C06E251A85 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		12104798DA752CA2E8ED67A3 /* CourseLocation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseLocation.swift; sourceTree = "<group>"; };
 		239232B97C6F75B49B4BFB70 /* WatchBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
 		24A0B0C4DEB9468ACD7DA86F /* RowdyLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RowdyLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		26869CAE6C2F5B6E4CD92645 /* RowdyStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyStoreTests.swift; sourceTree = "<group>"; };
@@ -132,6 +141,8 @@
 		A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829304A04 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A4EC7D418A0BD5F4039B1972 /* RowdyNative.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyNative.swift; sourceTree = "<group>"; };
+		A92EB19DB5647EA5ABB0B9DD /* CourseGeometryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGeometryTests.swift; sourceTree = "<group>"; };
+		AD63539E42049290E0B08BBC /* CourseGPSView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGPSView.swift; sourceTree = "<group>"; };
 		B1B2C3D4E5F6071829304B01 /* RowdyShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyShared.swift; sourceTree = "<group>"; };
 		B1B2C3D4E5F6071829304B04 /* RowdyWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyWidgets.swift; sourceTree = "<group>"; };
 		B1B2C3D4E5F6071829304B06 /* RowdyLiveActivity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RowdyLiveActivity.entitlements; sourceTree = "<group>"; };
@@ -145,6 +156,7 @@
 		D07F2BE1DF445B23A05922AA /* RowdyAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyAttributes.swift; sourceTree = "<group>"; };
 		D2DCA907869EBBADC3C01E61 /* RowdyStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyStore.swift; sourceTree = "<group>"; };
 		E75CFFD17D19807533D248FF /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		EB1598977B58B30C6543DDDF /* CourseGeometry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGeometry.swift; sourceTree = "<group>"; };
 		FC770B6605FA9A5D82798EF7 /* RowdyLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RowdyLiveActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -256,6 +268,10 @@
 				239232B97C6F75B49B4BFB70 /* WatchBridge.swift */,
 				A1B2C3D4E5F6071829304A01 /* PrivacyInfo.xcprivacy */,
 				A1B2C3D4E5F6071829304A04 /* App.entitlements */,
+				EB1598977B58B30C6543DDDF /* CourseGeometry.swift */,
+				12104798DA752CA2E8ED67A3 /* CourseLocation.swift */,
+				AD63539E42049290E0B08BBC /* CourseGPSView.swift */,
+				0D4E7AA4AC1359018A6589A7 /* torrey-pines-north.json */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -264,6 +280,7 @@
 			isa = PBXGroup;
 			children = (
 				26869CAE6C2F5B6E4CD92645 /* RowdyStoreTests.swift */,
+				A92EB19DB5647EA5ABB0B9DD /* CourseGeometryTests.swift */,
 			);
 			path = RowdyNativeTests;
 			sourceTree = "<group>";
@@ -466,6 +483,7 @@
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A1B2C3D4E5F6071829304A02 /* PrivacyInfo.xcprivacy in Resources */,
+				0A80C4E6B7077DD000E4EE64 /* torrey-pines-north.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -473,6 +491,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				89EA36A8DEC4449671004A85 /* torrey-pines-north.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -525,6 +544,9 @@
 				B1B2C3D4E5F6071829304B02 /* RowdyShared.swift in Sources */,
 				CED1333E3EB5816FF3D3FCAB /* WatchSnapshot.swift in Sources */,
 				FD6815D6D28003B92C31A9EB /* RowdyIntents.swift in Sources */,
+				76C87921BECEAAE90A55FC65 /* CourseGeometry.swift in Sources */,
+				1072A1D377B43ACC51A85124 /* CourseLocation.swift in Sources */,
+				D71C815CA822A06529A25795 /* CourseGPSView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -535,6 +557,8 @@
 				A59A8D0A36D1C8C9FE1B13FD /* RowdyStoreTests.swift in Sources */,
 				315C8A0E536CFFEA814CE2DF /* RowdyStore.swift in Sources */,
 				9A712A9261B234CD49F1B63C /* RowdyAttributes.swift in Sources */,
+				E3C67D357015751559F43D0B /* CourseGeometry.swift in Sources */,
+				A5C182E9DFE3125B0CF284AE /* CourseGeometryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -609,11 +633,11 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = RowdyLiveActivity/RowdyLiveActivity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RowdyLiveActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.liveactivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -741,14 +765,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -764,14 +788,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -801,13 +825,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Rowdy Cup";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.rowdycup.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -828,11 +852,11 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = RowdyLiveActivity/RowdyLiveActivity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RowdyLiveActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.liveactivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -861,10 +885,10 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RowdyWatchWidgets/Info.plist;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -882,10 +906,10 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RowdyWatchWidgets/Info.plist;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -903,13 +927,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Rowdy Cup";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.rowdycup.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rowdycup.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;

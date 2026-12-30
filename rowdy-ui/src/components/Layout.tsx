@@ -1,4 +1,5 @@
 import { isNative } from "../native/platform";
+import { RowdyNative } from "../native/standings";
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation, useMatches, Outlet } from "react-router-dom";
 import {
@@ -17,6 +18,7 @@ import {
   Settings,
   Loader2,
   Flag,
+  LandPlot,
   RefreshCw,
 } from "lucide-react";
 import PullToRefresh from "./PullToRefresh";
@@ -452,6 +454,22 @@ export function LayoutShell({ children }: LayoutShellProps) {
                           <span>{hardRefreshing ? "Updating…" : "Hard refresh"}</span>
                           <span className="text-[0.65rem] font-normal text-muted-foreground">Build {BUILD_LABEL}</span>
                         </span>
+                      </Button>
+                    )}
+
+                    {player?.isAdmin && isNative() && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-start gap-2 text-foreground hover:bg-muted"
+                        onClick={() => {
+                          closeMenu();
+                          RowdyNative.openCourseGPS({ courseId: "torrey-pines-north" })
+                            .catch((e) => console.error("Course GPS failed to open", e));
+                        }}
+                      >
+                        <LandPlot className="h-4 w-4 text-muted-foreground" />
+                        Course GPS (beta)
                       </Button>
                     )}
 

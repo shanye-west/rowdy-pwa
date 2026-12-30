@@ -1,4 +1,5 @@
 import Capacitor
+import SwiftUI
 import ActivityKit
 import UIKit
 import WatchConnectivity
@@ -25,7 +26,8 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openExternal", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openNotificationSettings", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openNotificationSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openCourseGPS", returnType: CAPPluginReturnPromise)
     ]
     public override func load() {
         RowdyPush.shared.onOpenLink = { [weak self] link in
@@ -201,6 +203,19 @@ public class RowdyNativePlugin: CAPPlugin, CAPBridgedPlugin {
             guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { call.reject("Unavailable"); return }
             let ok = await UIApplication.shared.open(url, options: [:])
             if ok { call.resolve() } else { call.reject("Unable to open Settings") }
+        }
+    }
+    /// Full-screen hole maps and yardages for a course bundled in CourseMaps/.
+    @objc func openCourseGPS(_ call: CAPPluginCall) {
+        guard let id = call.getString("courseId"), let course = CourseMap.load(id: id) else { call.reject("Unknown course"); return }
+        Task { @MainActor in
+            guard let presenter = self.bridge?.viewController, presenter.presentedViewController == nil else {
+                call.reject("Unable to open the map"); return
+            }
+            let screen = UIHostingController(rootView: CourseGPSView(course: course) { [weak presenter] in presenter?.dismiss(animated: true) })
+            screen.modalPresentationStyle = .fullScreen
+            screen.overrideUserInterfaceStyle = .dark
+            presenter.present(screen, animated: true) { call.resolve() }
         }
     }
     @objc func openExternal(_ call: CAPPluginCall) {
