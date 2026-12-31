@@ -73,11 +73,11 @@ matches/{id} status change ──────► notifyMatchEvents ────�
 
 ## Course GPS
 
-A native SwiftUI/MapKit screen (`CourseGPSView.swift`), opened from the menu through `RowdyNative.openCourseGPS({ courseId })`. It shows a satellite map of the hole, front/center/back yardages, and tap-to-measure.
+A native SwiftUI/MapKit screen (`CourseGPSView.swift`), opened from the menu through `RowdyNative.openCourseGPS({ courseId })`. It shows a satellite map of the hole, front/center/back yardages, and tap-to-measure with a target you can drag.
 
 - **Maps are bundled**, one file per course: `ios/App/App/CourseMaps/<id>.json`. Each hole has `number`, `par`, `line` (tee first) and `green` (closed outline), with points as `[lat, lon]`. Yardages therefore work offline; Apple's satellite imagery needs signal.
 - **Source: OpenStreetMap**, exported 2026-12-30, so the on-screen credit must stay. Torrey Pines North was picked by explicit way ID because the South course overlaps it with the same hole numbers. Hole 9's line was moved to the back tee to match the scorecard. `CourseGeometryTests` checks pars and lengths against the card.
-- **Distances on the map**: white labels on the measuring lines (to the target, and target to center); yellow labels at each bunker (front–back, full depth toward its middle); red labels where the playing line enters and leaves a canyon. These come from the optional `bunkers`, `carries` and `canyonEdges` in the map file. Canyon edges that only run alongside a hole are drawn without numbers. They are vegetation edges from OSM, not the staked penalty-area line.
+- **Distances on the map**: white labels on the measuring lines (to the target, and target to center); yellow labels at each bunker with **Front** (yards to reach it) and **Clear** (yards to carry its full depth, toward its middle); red **Front** and **Clear** labels where the playing line enters and leaves a canyon. These come from the optional `bunkers`, `carries` and `canyonEdges` in the map file. Canyon edges that only run alongside a hole are drawn without numbers. They are vegetation edges from OSM, not the staked penalty-area line.
 - **Location stays on the phone.** It is when-in-use only, runs only while the screen is open, and is never sent, stored or logged. If that changes, update `privacy.html`, `PrivacyInfo.xcprivacy` and the App Store privacy answers.
 - **No slope-adjusted yardages**: the Rules of Golf don't allow them.
 - `privacy.html` must be live (hosting deploy) before a build with this goes to App Review.

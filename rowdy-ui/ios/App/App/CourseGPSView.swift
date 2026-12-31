@@ -12,6 +12,8 @@ struct CourseGPSView: View {
     /// True once the opening hole is settled: found by GPS, or picked by hand.
     @State private var holeChosen = false
     @State private var target: GeoPoint?
+    /// While dragging: from the finger to the target, so it doesn't jump to the finger.
+    @State private var grab: CGSize?
     @State private var camera: MapCameraPosition = .automatic
     /// Changes as the map moves, so the labels follow it.
     @State private var mapMoved = 0
@@ -75,10 +77,6 @@ struct CourseGPSView: View {
                 if let target {
                     MapPolyline(coordinates: [(player ?? hole.tee).coordinate, target.coordinate, hole.center.coordinate])
                         .stroke(.white, lineWidth: 2)
-                    Annotation("", coordinate: target.coordinate) {
-                        Image(systemName: "scope").font(.title.bold()).foregroundStyle(.yellow).shadow(radius: 2)
-                            .accessibilityLabel("Target")
-                    }
                 } else {
                     MapPolyline(coordinates: hole.line.map(\.coordinate)).stroke(.white.opacity(0.7), lineWidth: 2)
                 }
@@ -93,15 +91,62 @@ struct CourseGPSView: View {
                 }
             }
             .overlay { GeometryReader { area in labels(proxy, area.size, mapMoved) }.allowsHitTesting(false) }
+            .overlay { GeometryReader { area in targetHandle(proxy, area.size, mapMoved) } }
+        }
+    }
+
+    // MARK: Target
+
+    /// The crosshair, with a grip below it so a finger doesn't hide the spot being
+    /// measured. Drawn over the map (not in it) so dragging it never pans the map.
+    @ViewBuilder private func targetHandle(_ proxy: MapProxy, _ size: CGSize, _: Int) -> some View {
+        if let target, let spot = proxy.convert(target.coordinate, to: .local),
+           CGRect(origin: .zero, size: size).contains(spot) {
+            let grip: CGFloat = 46
+            ZStack(alignment: .top) {
+                Rectangle().fill(.yellow).frame(width: 2, height: grip - 26).padding(.top, 36)
+                Image(systemName: "scope").font(.title.bold()).foregroundStyle(.yellow).frame(width: 44, height: 44)
+                Image(systemName: "arrow.up.and.down.and.arrow.left.and.right").font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.black).frame(width: 30, height: 30).background(.yellow, in: Circle())
+                    .padding(.top, 22 + grip - 15)
+            }
+            .shadow(radius: 2)
+            .frame(width: 56, height: 22 + grip + 22, alignment: .top)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("map"))
+                .onChanged { drag in
+                    let offset = grab ?? CGSize(width: spot.x - drag.startLocation.x, height: spot.y - drag.startLocation.y)
+                    grab = offset
+                    let point = CGPoint(x: min(size.width - 1, max(1, drag.location.x + offset.width)),
+                                        y: min(size.height - 1, max(1, drag.location.y + offset.height)))
+                    if let coordinate = proxy.convert(point, from: .local) {
+                        self.target = GeoPoint(lat: coordinate.latitude, lon: coordinate.longitude)
+                    }
+                }
+                .onEnded { _ in grab = nil })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Target. Drag to adjust.")
+            // The crosshair's middle, 22 points from the top, sits on the target.
+            .position(x: spot.x, y: spot.y + grip / 2)
+            .frame(width: size.width, height: size.height)
+            .coordinateSpace(.named("map"))
         }
     }
 
     // MARK: Labels on the map
 
-    private struct Wanted { let text: String; let spoken: String; let at: CGPoint; let place: MapLabels.Place; let color: Color }
+    private struct Wanted {
+        /// Rows of (caption, yards), farthest first so they read like the map.
+        let rows: [(name: String, yards: String)]
+        let spoken: String; let at: CGPoint; let place: MapLabels.Place; let color: Color
+        var size: CGSize {
+            place == .centered ? CGSize(width: CGFloat(rows[0].yards.count) * 11 + 12, height: 24)
+                : CGSize(width: 76, height: CGFloat(rows.count) * 15 + 4)
+        }
+    }
 
-    /// Distances drawn on the map: on the measuring lines, at each bunker
-    /// (front–back), and at both edges of a canyon carry.
+    /// Distances drawn on the map: on the measuring lines, and the yards to
+    /// the front of, and to clear, each bunker and canyon carry.
     private func labels(_ proxy: MapProxy, _ size: CGSize, _: Int) -> some View {
         let origin = player ?? hole.tee
         let spot = { (p: GeoPoint) in proxy.convert(p.coordinate, to: .local) }
@@ -110,30 +155,33 @@ struct CourseGPSView: View {
             for (a, b, name) in [(origin, target, "to target"), (target, hole.center, "target to center")] {
                 if let p = spot(a), let q = spot(b) {
                     let yards = Self.format(a.distance(to: b))
-                    wanted.append(Wanted(text: yards, spoken: "\(yards) yards \(name)",
+                    wanted.append(Wanted(rows: [("", yards)], spoken: "\(yards) yards \(name)",
                                          at: CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2), place: .centered, color: .white))
                 }
             }
         }
         for carry in hole.carries where carry.count == 2 {
-            for (edge, name) in zip(carry, ["front", "back"]) where hole.isAhead(edge, of: origin) {
+            for (edge, name) in zip(carry, ["Front", "Clear"]) where hole.isAhead(edge, of: origin) {
                 guard let p = spot(edge) else { continue }
                 let yards = Self.format(origin.distance(to: edge))
-                wanted.append(Wanted(text: yards, spoken: "Canyon \(name), \(yards) yards", at: p, place: .right, color: .red))
+                wanted.append(Wanted(rows: [(name, yards)], spoken: "Canyon, \(name.lowercased()) \(yards) yards", at: p, place: .right, color: .red))
             }
         }
         for bunker in hole.bunkers {
             let middle = CourseHole.centroid(of: bunker)
             guard hole.isAhead(middle, of: origin), let p = spot(middle) else { continue }
             let yards = CourseHole.bunkerYards(bunker, from: origin)
-            let front = Self.format(yards.front ?? 0), back = Self.format(yards.back)
-            wanted.append(Wanted(text: "\(front)–\(back)", spoken: "Bunker, \(front) to \(back) yards", at: p,
+            var rows = [(name: "Clear", yards: Self.format(yards.back))]
+            if let front = yards.front { rows.append((name: "Front", yards: Self.format(front))) }
+            let spoken = rows.reversed().map { "\($0.name.lowercased()) \($0.yards) yards" }.joined(separator: ", ")
+            wanted.append(Wanted(rows: rows, spoken: "Bunker, \(spoken)", at: p,
                                  place: hole.isLeft(middle) ? .left : .right, color: .yellow))
         }
         // Keep labels off the green itself.
         let outline = hole.green.compactMap(spot)
         let green = outline.reduce(CGRect.null) { $0.union(CGRect(origin: $1, size: .zero)) }
-        let frames = MapLabels.layout(wanted.map { ($0.at, $0.text.count, $0.place) }, in: size, avoiding: [green])
+        let crosshair = target.flatMap(spot).map { CGRect(x: $0.x - 22, y: $0.y - 22, width: 44, height: 84) } ?? .null
+        let frames = MapLabels.layout(wanted.map { ($0.at, $0.size, $0.place) }, in: size, avoiding: [green, crosshair])
         return ZStack(alignment: .topLeading) {
             ForEach(Array(zip(wanted, frames).enumerated()), id: \.offset) { _, item in
                 let (label, frame) = item
@@ -142,11 +190,24 @@ struct CourseGPSView: View {
                         Path { $0.move(to: label.at); $0.addLine(to: CGPoint(x: frame.midX, y: frame.midY)) }
                             .stroke(label.color.opacity(0.8), lineWidth: 1)
                     }
-                    Text(label.text).font(.system(size: label.place == .centered ? 17 : 12, weight: .bold, design: .rounded)).monospacedDigit()
+                    VStack(spacing: 0) {
+                        ForEach(label.rows, id: \.name) { row in
+                            HStack(spacing: 0) {
+                                if !row.name.isEmpty {
+                                    Text(row.name).font(.system(size: 11, weight: .medium)).fixedSize()
+                                    Spacer(minLength: 2)
+                                }
+                                Text(row.yards).font(.system(size: row.name.isEmpty ? 17 : 13, weight: .bold, design: .rounded)).monospacedDigit().fixedSize()
+                            }
+                            .frame(height: row.name.isEmpty ? 24 : 15)
+                        }
+                    }
+                        .padding(.horizontal, label.place == .centered ? 0 : 5)
                         .foregroundStyle(label.color == .red ? .white : .black)
                         .frame(width: frame.width, height: frame.height)
                         .background(label.color, in: RoundedRectangle(cornerRadius: 5))
                         .position(x: frame.midX, y: frame.midY)
+                        .accessibilityElement(children: .ignore)
                         .accessibilityLabel(label.spoken)
                 }
             }
@@ -222,7 +283,7 @@ struct CourseGPSView: View {
                     Button("Clear") { self.target = nil }.font(.headline).frame(minWidth: 44, minHeight: 44)
                 }
             } else {
-                Text("Tap the map to measure").font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 44)
+                Text("Tap the map to measure, then drag to adjust").font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 44)
             }
             Link("Map data © OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                 .font(.caption2).foregroundStyle(.secondary)

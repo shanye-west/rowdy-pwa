@@ -173,21 +173,20 @@ enum MapLabels {
     enum Place { case centered, left, right }
 
     /// One frame per label, in order; nil when its spot is off the map or there's no room.
-    static func layout(_ labels: [(at: CGPoint, characters: Int, place: Place)], in size: CGSize,
+    static func layout(_ labels: [(at: CGPoint, size: CGSize, place: Place)], in size: CGSize,
                        avoiding: [CGRect] = []) -> [CGRect?] {
         let bounds = CGRect(origin: .zero, size: size)
         var taken = avoiding.filter { !$0.isNull }
         return labels.map { label in
             guard bounds.contains(label.at) else { return nil }
+            let w = label.size.width, h = label.size.height
             if label.place == .centered {
-                let w = CGFloat(label.characters) * 11 + 12
-                let frame = CGRect(x: label.at.x - w / 2, y: label.at.y - 12, width: w, height: 24)
+                let frame = CGRect(x: label.at.x - w / 2, y: label.at.y - h / 2, width: w, height: h)
                 taken.append(frame)
                 return frame
             }
-            let w = CGFloat(label.characters) * 7.5 + 8, h: CGFloat = 18
             let sides: [CGFloat] = label.place == .left ? [-1, 1] : [1, -1]
-            for step in 0..<8 {
+            for step in 0..<12 {
                 for dy in step == 0 ? [0] : [CGFloat(step), -CGFloat(step)] {
                     for side in sides {
                         let x = side < 0 ? label.at.x - 10 - w : label.at.x + 10

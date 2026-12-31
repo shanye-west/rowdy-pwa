@@ -75,10 +75,10 @@ final class CourseGeometryTests: XCTestCase {
     }
 
     func testLabelsNeverOverlap() {
-        var spots: [(at: CGPoint, characters: Int, place: MapLabels.Place)] = []
+        var spots: [(at: CGPoint, size: CGSize, place: MapLabels.Place)] = []
         for i in 0..<8 {
             let place: MapLabels.Place = i % 2 == 0 ? .left : .right
-            spots.append((at: CGPoint(x: Double(200 + i * 3), y: Double(60 + i * 4)), characters: 7, place: place))
+            spots.append((at: CGPoint(x: Double(200 + i * 3), y: Double(60 + i * 4)), size: CGSize(width: 76, height: 34), place: place))
         }
         let green = CGRect(x: 190, y: 40, width: 30, height: 30)
         let frames = MapLabels.layout(spots, in: CGSize(width: 390, height: 600), avoiding: [green]).compactMap { $0 }
@@ -87,7 +87,7 @@ final class CourseGeometryTests: XCTestCase {
             XCTAssertFalse(a.intersects(green))
             for b in frames.dropFirst(i + 1) { XCTAssertFalse(a.intersects(b)) }
         }
-        XCTAssertNil(MapLabels.layout([(at: CGPoint(x: -5, y: 5), characters: 3, place: .left)], in: CGSize(width: 390, height: 600))[0])
+        XCTAssertNil(MapLabels.layout([(at: CGPoint(x: -5, y: 5), size: CGSize(width: 76, height: 34), place: .left)], in: CGSize(width: 390, height: 600))[0])
     }
 
     func testNearestHoleAndUnknownCourse() throws {
